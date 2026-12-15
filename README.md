@@ -1,63 +1,62 @@
 # Linux SysLab
 
-> 一套面向 C/C++ 与 Linux 工程师的**系统底层、调试、排障与内核追踪**实战实验室。
->
-> **不背命令，不啃干瘪手册** —— 每个实验都从一个“跑起来就出问题”的真实场景出发，带你用 **复现现象 → 收集证据 → 定位根因 → 修复验证** 的工程闭环，从零入门到看懂系统底层。
+面向 C/C++ 与 Linux 工程师的系统底层、调试、排障与内核追踪实践项目。
 
-> 🚧 **V2 重构说明**：本项目正在从早期的 `debug-learning-lab` 全面升级重构为 **Linux SysLab (V2)**（当前位于 `v2` 分支），采用**一站式 Docker + QEMU 靶机**架构，所有实验将按“说人话、有实测输出、有原理图解”的标准全新重写。旧版全部内容已归档在 `archive/v1` 分支、`v1-legacy` 标签以及当前目录的 [`legacy-v1/`](legacy-v1/) 文件夹中供对照参考，随着新模块逐一重写完毕将逐步移除。
+每个实验都是一个可独立运行的工程场景，包含源码、构建脚本与分步说明，围绕 **复现现象 → 收集证据 → 定位根因 → 修复验证** 的流程展开。
+
+> **版本说明**：当前分支正在进行 V2 架构升级与课程重写。V1 历史教程保留在 [`legacy-v1/`](legacy-v1/) 目录以及 `archive/v1` 分支、`v1-legacy` 标签中，供对照参考。
 
 ---
 
-## 一、这个实验室是怎么跑起来的？（10 秒看懂架构）
+## 一、环境架构
 
-很多底层工具（`ftrace`、`eBPF/bpftrace`、`perf`、`Perfetto`、网络故障模拟、设备树）在普通 Docker 容器或 Windows/macOS 本机上**根本跑不通，或者一折腾就把宿主机内核搞炸**。
+许多内核与底层工具（`ftrace`、`eBPF/bpftrace`、`perf`、`Perfetto`、`tc netem`、设备树）依赖独立的 Linux 内核环境，在普通容器或非 Linux 宿主机上往往受限。
 
-所以 **Linux SysLab** 把环境清晰地拆成两层，但全部装进**同一个容器**里，让你只开一个入口就能学完从用户态到内核态的全部内容：
+本项目采用 **开发容器（Host） + 容器内 QEMU 靶机（Target）** 的双层结构：
 
 ```text
 ┌────────────────────────────────────────────────────────────────────┐
-│  你的电脑（Windows / Linux / macOS）                                │
-│  只用你最顺手的 VS Code + 浏览器（看 Perfetto UI / 火焰图 SVG）       │
+│  宿主机（Windows / Linux / macOS）                                  │
+│  VS Code（编辑代码） · 浏览器（查看 Perfetto UI / 火焰图 SVG）        │
 └───────────────────────────────┬────────────────────────────────────┘
-                                │ 一条命令启动，无需本机装任何 Linux 工具
+                                │ Docker Compose 启动
                                 ▼
 ┌────────────────────────────────────────────────────────────────────┐
-│  统一开发容器：linux-sys-lab（Host 开发机 + 托管 QEMU）              │
+│  开发容器：linux-sys-lab（Host 开发机 + QEMU 宿主）                  │
 │                                                                    │
 │  ┌──────────────────────────┐    SSH / GDB    ┌─────────────────┐  │
-│  │  Host 工具链 & 用户态实验  │ ◄─────────────► │ QEMU 靶机从机    │  │
+│  │  Host 工具链 & 用户态实验  │ ◄─────────────► │ QEMU 靶机        │  │
 │  │  • gcc / cmake / dtc     │                 │ • 独立 Linux 内核│  │
 │  │  • aarch64 交叉编译       │                 │ • ftrace / eBPF │  │
 │  │  • gdb / asan / valgrind │                 │ • perf/Perfetto │  │
 │  │  • strace / ltrace       │                 │ • tcpdump / tc  │  │
-│  │  • lab-vm 靶机管家        │                 │ • arm64 设备树  │  │
+│  │  • lab-vm 管理脚本        │                 │ • arm64 设备树  │  │
 │  └────────────┬─────────────┘                 └────────┬────────┘  │
-│               │          9P 实时共享目录                │           │
+│               │           9P 共享目录                   │           │
 │               └────► /workspace/linux-sys-lab ◄────────┘           │
 │                      （容器内）  ⇄  （靶机 /mnt/lab）                │
 └────────────────────────────────────────────────────────────────────┘
 ```
 
-**三个让你用得极爽的设计：**
-1. **绝不在串口里写代码**：代码在容器（或宿主机 VS Code）里写、在容器里编译，通过 **9P 共享目录**实时同步到靶机 `/mnt/lab`；靶机里直接运行、抓包、追踪，生成的 `.perfetto-trace` / `.pcap` / 火焰图直接落盘回宿主机打开。
-2. **一个 Dockerfile 全自动打包**：采用 3 阶段构建，**自动内置 Debian 官方 6.1 内核（原生带 BTF/eBPF、ftrace、perf、9P）与完整靶机系统**，不需要你手动编译内核，也不需要到处找镜像。
-3. **随便折腾，1 秒还原**：靶机磁盘基于只读母盘做 `qcow2` 差分快照。哪怕做排障实验把系统、网络、防火墙全玩炸了，敲一条 `lab-vm reset`，**1 秒满血复活**。
+- **开发与运行分工**：编辑、Git 与编译在容器（或宿主机 VS Code）中完成；需要独立内核的实验在 QEMU 靶机中执行。两侧通过 9P 实时共享项目目录，编译产物与追踪文件（`.perfetto-trace`、`.pcap`、火焰图）无需手动拷贝。
+- **内置靶机镜像**：`env/docker/Dockerfile` 采用 3 阶段构建，构建容器镜像时会同时打包好基于 Debian 12 官方内核（含 BTF、`ftrace`、`perf`、`9p`）的 QEMU 靶机母盘，无需单独编译内核。
+- **快照隔离**：靶机磁盘基于只读母盘 `base.qcow2` 创建差分层 `overlay.qcow2`，系统或网络配置损坏时可通过 `lab-vm reset` 恢复初始状态，且不影响共享目录中的代码。
 
 ---
 
-## 二、3 分钟一键部署
+## 二、快速部署
 
-### 前置要求
-你电脑上只需要装好 **Docker**（Windows 推荐使用 Docker Desktop + WSL2；Linux / macOS 装好 Docker 与 Compose 即可）。
+### 前置依赖
+仅需在宿主机安装 **Docker**（Windows 建议使用 Docker Desktop + WSL2；Linux / macOS 安装 Docker 与 Compose 插件）。
 
-### 第 1 步：克隆仓库并一键启动
+### 1. 启动开发容器
 
 **Linux / macOS / WSL2：**
 ```bash
 git clone https://github.com/STMETO/linux-sys-lab.git
 cd linux-sys-lab
 
-# 一键构建并启动（会自动探测 /dev/kvm：有则开启 KVM 硬件加速，无则自动兼容模式）
+# 构建并启动容器（自动探测 /dev/kvm，存在则启用 KVM 加速）
 ./scripts/syslab.sh up
 
 # 进入开发容器
@@ -69,125 +68,117 @@ cd linux-sys-lab
 git clone https://github.com/STMETO/linux-sys-lab.git
 cd linux-sys-lab
 
-# 一键构建并启动（自动探测 WSL2 的 /dev/kvm）
+# 构建并启动容器（自动探测 WSL2 中的 /dev/kvm）
 .\scripts\syslab.ps1 up
 
 # 进入开发容器
 .\scripts\syslab.ps1 enter
 ```
 
-> 💡 **网络与镜像源提示**：
-> - 默认使用国内北外 HTTPS 镜像源（`APT_MIRROR=cn`），首次构建约需 3~5 分钟（会一并打包好宿主机工具和 QEMU 靶机母盘）；
-> - 如果你在海外环境，构建前加环境变量 `APT_MIRROR=global` 即可切回官方源：
->   ```bash
->   APT_MIRROR=global ./scripts/syslab.sh up
->   ```
-> - 如果想用 **VS Code Remote-SSH** 连进容器写代码：容器已自动启动 SSH 服务，端口映射为 `127.0.0.1:2228`，用户 `root`，默认密码 `syslab`（可在 `docker-compose.yml` 中通过 `SYSLAB_SSH_PORT` 修改端口）。
+- 默认使用国内北外 HTTPS 镜像源（`APT_MIRROR=cn`），首次构建约 3~5 分钟；海外网络可指定官方源：
+  ```bash
+  APT_MIRROR=global ./scripts/syslab.sh up
+  ```
+- 如需使用 **VS Code Remote-SSH** 连接容器：容器默认启动 `sshd`，端口为 `127.0.0.1:2228`，用户 `root`，默认密码 `syslab`（可通过环境变量 `SYSLAB_SSH_PORT` 修改映射端口）。
 
-### 第 2 步：在容器里拉起 QEMU 靶机
+### 2. 启动并进入 QEMU 靶机
 
-进入容器终端后，敲两条命令就能登录进独立的 Linux 靶机：
+进入容器终端后：
 
 ```bash
-# 1. 启动后台 QEMU 靶机（KVM 模式下约 5 秒就绪）
+# 启动后台 x86_64 靶机
 lab-vm up
 
-# 2. 免密 SSH 进入靶机（自动切到共享目录 /mnt/lab，支持同时开多个终端！）
+# 免密 SSH 登录靶机（默认进入共享目录 /mnt/lab，支持多终端同时登录）
 lab-vm ssh
 ```
 
-看到 `root@syslab-x86:/mnt/lab#` 提示符，就说明整套环境已经 100% 就绪！
+验证靶机内核与核心工具状态：
 
-### 验证一次 Host ↔ 靶机 协同闭环
 ```bash
-# 在容器里确认当前目录，并一键检查靶机内核与核心追踪工具
 lab-vm exec "uname -r && ls -lh /sys/kernel/btf/vmlinux && bpftrace --version && perf --version"
 ```
 
 ---
 
-## 三、`lab-vm` 靶机日常命令速查
+## 三、`lab-vm` 常用命令
 
-在开发容器内任意路径均可直接运行 `lab-vm`：
+| 命令 | 说明 |
+|---|---|
+| `lab-vm up` | 后台启动 `x86_64` 靶机（自动选择 KVM 或 TCG） |
+| `lab-vm ssh` | 免密 SSH 登录靶机交互终端 |
+| `lab-vm exec "<命令>"` | 在靶机内执行单条命令并返回输出 |
+| `lab-vm status` | 查看运行状态、端口映射与差分盘占用 |
+| `lab-vm log` | 查看靶机串口启动日志 |
+| `lab-vm reset` | 重置靶机差分盘为干净初始状态 |
+| `lab-vm down` | 关闭靶机 |
+| `lab-vm dump-arm64-dtb` | 导出并反编译 QEMU ARM64 `virt` 设备树（`.dtb` / `.dts`） |
 
-| 命令 | 作用 | 什么时候用 |
-|---|---|---|
-| `lab-vm up` | 后台启动 `x86_64` 靶机（自动 KVM/TCG） | 开始底层实验前 |
-| `lab-vm ssh` | 免密登录靶机交互终端（可多开） | 终端 A 跑压测，终端 B 跑 `ftrace`/`bpftrace`/`tcpdump` |
-| `lab-vm exec "<命令>"` | 在容器里直接向靶机发一条命令 | 自动化脚本、快速验证 |
-| `lab-vm status` | 查看靶机状态、SSH/GDB 端口、差分盘大小 | 确认靶机是否在线 |
-| `lab-vm log` | 查看靶机串口启动日志 | 排查内核启动或 panic 信息 |
-| `lab-vm reset` | **1 秒重置靶机磁盘回干净出厂态** | 改坏网络/系统配置、想重新开始时 |
-| `lab-vm down` | 优雅关闭靶机 | 做完实验释放内存 |
-| `lab-vm dump-arm64-dtb` | 导出并反编译 QEMU ARM64 `virt` 设备树 | 设备树（DTS/DTB）专题实验 |
-
-**端口与目录映射一览（容器内部）：**
+**默认端口与目录映射（容器内部）：**
 - 共享目录：容器 `/workspace/linux-sys-lab` ⇄ 靶机 `/mnt/lab`
-- 靶机 SSH：`127.0.0.1:2222` → 靶机 `22`（已内置免密密钥；串口默认自动登录，密码 `lab`）
+- 靶机 SSH：`127.0.0.1:2222` → 靶机 `22`（默认免密；串口登录密码 `lab`）
 - 靶机 GDB：`127.0.0.1:1234` → 靶机 `1234`（用于 `gdbserver` 远程调试）
 
 ---
 
-## 四、V2 学习路线与课程规划
+## 四、学习路线
 
-V2 版本遵循**“减量提质、故障驱动”**原则：每个模块精炼为 **5~8 个递进式精品实验**，先学会动手用环境，再从用户态一路打通到内核与硬件抽象层：
-
-| 阶段 | 模块 | 运行环境 | 你将掌握的核心能力 | V2 状态 |
+| 阶段 | 模块 | 运行环境 | 内容范围 | 状态 |
 |---|---|---|---|---|
-| **00** | [**QEMU 靶机与远程工作流**](labs/00-qemu-lab/) | `Host + QEMU` | 理解宿主机/靶机分离架构、9P 共享、快照回滚与 `gdbserver` 远程调试 | 🚧 规划中 |
-| **01** | [**构建系统与 ELF 二进制**](labs/01-build-elf/) | `Host 容器` | Makefile/CMake 实战、编译链接过程、符号表、`readelf`/`objdump`/动态加载排障 | 🚧 规划中 |
-| **02** | [**GDB 源码级与远程调试**](labs/02-gdb/) | `Host + QEMU` | 断点、栈帧、观察点、多线程/死锁、Core Dump 分析与跨机远程调试 | 🚧 规划中 |
-| **03** | [**内存故障专题（ASan + Valgrind）**](labs/03-memory/) | `Host 容器` | 越界、UAF、野指针、内存泄漏与未初始化读取的快速定位与原理对比 | 🚧 规划中 |
-| **04** | [**用户态边界追踪（strace + ltrace）**](labs/04-syscalls/) | `Host / QEMU` | 不看源码定位卡死、权限失败、配置文件读错、动态库行为异常 | 🚧 规划中 |
-| **05** | [**Linux 现场与网络排障**](labs/05-linux-net/) | `QEMU x86_64` | `/proc`、进程/FD/资源现场收集、`ss`、`tcpdump`、`tc netem` 真实丢包延迟排障 | 🚧 规划中 |
-| **06** | [**perf 性能剖析与火焰图**](labs/06-perf/) | `QEMU x86_64` | CPU 热点定位、调用栈采样、火焰图解读与调度/IO/网络 Tracepoint 追踪 | 🚧 规划中 |
-| **07** | [**ftrace 与 eBPF (bpftrace)**](labs/07-ftrace-ebpf/) | `QEMU x86_64` | 内核函数执行流追踪、微秒级延迟剖析、基于 BTF 的动态 eBPF 观测 | 🚧 规划中 |
-| **08** | [**Perfetto 全栈追踪与 SQL 分析**](labs/08-perfetto/) | `QEMU + 浏览器` | 把内核调度、ftrace 与应用埋点放进同一条时间线，用 SQL 精确定位根因 | 🚧 规划中 |
-| **09** | [**设备树（DTS/DTB/Overlay）**](labs/09-devicetree/) | `QEMU arm64` | 理解硬件描述机制、反编译与修改 DTB、设备树插件（Overlay）与驱动匹配 | 🚧 规划中 |
+| **00** | [**QEMU 靶机与远程工作流**](labs/00-qemu-lab/) | `Host + QEMU` | 双层架构、9P 共享目录、多终端协同、快照重置、`gdbserver` 远程调试与 ARM64 交叉编译初探 | ✅ 已完成（5 个实验） |
+| **01** | [**构建系统与 ELF 二进制**](labs/01-build-elf/) | `Host 容器` | Makefile/CMake、编译链接过程、符号表、`readelf`/`objdump` 与动态加载排障 | 🚧 规划中 |
+| **02** | [**GDB 源码级与远程调试**](labs/02-gdb/) | `Host + QEMU` | 断点、栈帧、观察点、多线程与死锁、Core Dump 分析与跨机远程调试 | 🚧 规划中 |
+| **03** | [**内存故障专题（ASan + Valgrind）**](labs/03-memory/) | `Host 容器` | 越界、UAF、野指针、内存泄漏与未初始化读取的定位方法和原理对比 | 🚧 规划中 |
+| **04** | [**用户态边界追踪（strace + ltrace）**](labs/04-syscalls/) | `Host / QEMU` | 系统调用与库调用追踪：定位阻塞、权限失败、路径异常与动态库行为 | 🚧 规划中 |
+| **05** | [**Linux 现场与网络排障**](labs/05-linux-net/) | `QEMU x86_64` | `/proc`、进程与文件描述符排查、`ss`、`tcpdump` 与 `tc netem` 丢包延迟模拟 | 🚧 规划中 |
+| **06** | [**perf 性能剖析与火焰图**](labs/06-perf/) | `QEMU x86_64` | CPU 热点采样、调用栈还原、火焰图解读与调度/IO/网络 Tracepoint 分析 | 🚧 规划中 |
+| **07** | [**ftrace 与 eBPF (bpftrace)**](labs/07-ftrace-ebpf/) | `QEMU x86_64` | 内核函数执行流追踪、微秒级延迟剖析与基于 BTF 的动态 eBPF 观测 | 🚧 规划中 |
+| **08** | [**Perfetto 全栈追踪与 SQL 分析**](labs/08-perfetto/) | `QEMU + 浏览器` | 内核调度、ftrace 与应用埋点时间线对齐，以及 SQL 根因关联分析 | 🚧 规划中 |
+| **09** | [**设备树（DTS / DTB / Overlay）**](labs/09-devicetree/) | `QEMU arm64` | 硬件描述机制、反编译与修改 DTB、设备树插件（Overlay）与驱动匹配实战 | 🚧 规划中 |
 
 ---
 
-## 五、常见问题（FAQ）
+## 五、常见问题
 
-**Q1：我的电脑（例如 macOS 或未开启虚拟化的机器）没有 `/dev/kvm` 还能用吗？**
-可以。`scripts/syslab.sh` 和 `lab-vm` 会自动检测 `/dev/kvm`；如果没有，QEMU 会自动切换为 TCG 软件模拟模式。除了开启全量内核函数追踪时稍慢一些外，所有实验命令完全一致。
+**Q1：宿主机没有 `/dev/kvm`（如 macOS 或未开启虚拟化）能否运行？**
+可以。启动脚本与 `lab-vm` 会自动检测 `/dev/kvm`，不可用时回退至 QEMU TCG 软件模拟模式。命令与功能一致，仅在开启全量内核追踪时速度较慢。
 
-**Q2：为什么在 Windows WSL2 里跑 QEMU 时，`perf stat -e cycles` 提示 `<not supported>`？**
-因为 Windows 下的路径是 `Hyper-V → WSL2 → QEMU/KVM`（嵌套虚拟化），Hyper-V 默认不透传底层物理 CPU 的硬件性能计数器（PMU）。**这不影响绝大多数实战**：本实验室的 CPU 采样（`cpu-clock`/`task-clock`）、火焰图和全部内核 Tracepoint 事件均基于软件时钟与内核探针，在任何虚拟化环境下都 100% 可复现。
+**Q2：在 Windows WSL2 嵌套虚拟化下，`perf stat -e cycles` 提示 `<not supported>`？**
+Windows 下的调用链为 `Hyper-V → WSL2 → QEMU/KVM`，Hyper-V 默认不透传底层物理 CPU 的硬件性能计数器（PMU）。项目中的 CPU 采样（`cpu-clock`/`task-clock`）、火焰图与内核 Tracepoint 均基于软件时钟和内核探针，可在嵌套虚拟化环境下正常复现。
 
-**Q3：实验把靶机里的网络配置或系统文件搞坏了怎么办？**
-在开发容器里运行 `lab-vm reset && lab-vm up`，靶机会丢弃差分盘，瞬间回到干净的初始系统；而你写在 `/mnt/lab`（即共享目录）里的代码和笔记**完全不受影响**。
+**Q3：靶机内系统配置或网络规则改坏了怎么办？**
+在容器内执行 `lab-vm reset && lab-vm up` 即可重建干净差分盘，共享目录 `/mnt/lab` 中的项目文件不受影响。
 
-**Q4：宿主机 `2228` 端口已经被占用了怎么办？**
-启动前通过环境变量换一个端口即可，例如：
+**Q4：宿主机 `2228` 端口已被占用怎么办？**
+启动前通过环境变量指定其他端口：
 ```bash
 SYSLAB_SSH_PORT=2233 ./scripts/syslab.sh up
 ```
 
 ---
 
-## 六、仓库目录结构
+## 六、目录结构
 
 ```text
 linux-sys-lab/
 ├── env/
 │   ├── docker/
-│   │   ├── Dockerfile          # 3 阶段一体镜像（自动打包宿主机工具 + Debian 6.1 靶机）
-│   │   └── entrypoint.sh       # 容器启动脚本（自动初始化靶机卷 + 拉起 sshd）
+│   │   ├── Dockerfile          # 3 阶段一体镜像（宿主机工具 + Debian 6.1 靶机）
+│   │   └── entrypoint.sh       # 容器入口（初始化靶机卷 + 启动 sshd）
 │   └── qemu/
 │       └── scripts/
-│           └── lab-vm          # QEMU 靶机一键管理 CLI
+│           └── lab-vm          # QEMU 靶机管理 CLI
 ├── scripts/
-│   ├── syslab.sh               # Linux / macOS / WSL2 一键启动入口
-│   └── syslab.ps1              # Windows PowerShell 一键启动入口
-├── labs/                       # V2 全新重构的编号实验模块（00 ~ 09）
+│   ├── syslab.sh               # Linux / macOS / WSL2 启动脚本
+│   └── syslab.ps1              # Windows PowerShell 启动脚本
+├── labs/                       # V2 编号实验模块（00 ~ 09）
 ├── docs/
 │   └── LAB_STANDARD.md         # V2 单实验编写规范与验收清单
-├── legacy-v1/                  # V1 历史教程参考区（重构完成后逐步清理）
-├── lib/                        # 辅助工具子模块（如 FlameGraph）
-├── docker-compose.yml          # 通用跨平台编排配置
-├── docker-compose.kvm.yml      # KVM 硬件加速叠加配置（脚本自动按需启用）
-└── README.md                   # 本说明文档
+├── legacy-v1/                  # V1 历史教程参考目录
+├── lib/                        # 外部依赖子模块（如 FlameGraph）
+├── docker-compose.yml          # 通用编排配置
+├── docker-compose.kvm.yml      # KVM 设备挂载配置
+└── README.md                   # 项目说明
 ```
 
-> 📖 参与编写或查阅 V2 质量标准，请查看 [docs/LAB_STANDARD.md](docs/LAB_STANDARD.md)。
+编写新实验请参考 [docs/LAB_STANDARD.md](docs/LAB_STANDARD.md)。
