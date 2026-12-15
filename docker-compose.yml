@@ -1,0 +1,26 @@
+services:
+  syslab:
+    build:
+      context: .
+      dockerfile: env/docker/Dockerfile
+      args:
+        APT_MIRROR: ${APT_MIRROR:-cn}
+    image: linux-sys-lab:v2
+    container_name: linux-sys-lab
+    hostname: linux-sys-lab
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp=unconfined
+    ports:
+      - "${SYSLAB_SSH_PORT:-2228}:22"
+    volumes:
+      - .:/workspace/linux-sys-lab
+      - syslab-vm-data:/opt/lab-vm
+    environment:
+      - LAB_DIR=/workspace/linux-sys-lab
+    stdin_open: true
+    tty: true
+
+volumes:
+  syslab-vm-data:

@@ -1,0 +1,253 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+VM_ROOT="/opt/lab-vm"
+X86_DIR="${VM_ROOT}/x86_64"
+RUN_DIR="${VM_ROOT}/run"
+KEY_FILE="${VM_ROOT}/keys/lab_vm_ed25519"
+PID_FILE="${RUN_DIR}/x86_64.pid"
+LOG_FILE="${RUN_DIR}/x86_64.console.log"
+MON_SOCK="${RUN_DIR}/x86_64.monitor"
+
+# Default shared workspace directory
+if [ -n "${LAB_DIR:-}" ]; then
+  SHARED_DIR="$LAB_DIR"
+elif [ -d /workspace/linux-sys-lab ]; then
+  SHARED_DIR="/workspace/linux-sys-lab"
+elif [ -d /home/debug-learning-lab ]; then
+  SHARED_DIR="/home/debug-learning-lab"
+else
+  SHARED_DIR="$PWD"
+fi
+
+VM_MEM="${VM_MEM:-1024M}"
+VM_SMP="${VM_SMP:-2}"
+VM_SSH_PORT="${VM_SSH_PORT:-2222}"
+VM_GDB_PORT="${VM_GDB_PORT:-1234}"
+
+SSH_OPTS=(
+  -i "$KEY_FILE"
+  -p "$VM_SSH_PORT"
+  -o StrictHostKeyChecking=no
+  -o UserKnownHostsFile=/dev/null
+  -o LogLevel=ERROR
+  -o ConnectTimeout=3
+)
+
+mkdir -p "$RUN_DIR"
+
+is_running() {
+  [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null
+}
+
+ensure_overlay() {
+  if [ ! -f "${X86_DIR}/base.qcow2" ]; then
+    echo "[lab-vm] ERROR: Missing ${X86_DIR}/base.qcow2" >&2
+    exit 1
+  fi
+  if [ ! -f "${X86_DIR}/overlay.qcow2" ]; then
+    qemu-img create -q -f qcow2 -F qcow2 -b "${X86_DIR}/base.qcow2" "${X86_DIR}/overlay.qcow2"
+  fi
+}
+
+cmd_up() {
+  if is_running; then
+    echo "[lab-vm] Already running (PID $(cat "$PID_FILE")). Use 'lab-vm ssh' to connect."
+    return 0
+  fi
+
+  ensure_overlay
+  rm -f "$LOG_FILE" "$MON_SOCK" "$PID_FILE"
+
+  local accel_args=()
+  local accel_label="TCG (software emulation)"
+  if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+    accel_args=(-enable-kvm -cpu host,pmu=on)
+    accel_label="KVM (hardware accelerated)"
+  else
+    accel_args=(-cpu qemu64)
+  fi
+
+  # Auto-select kernel + initrd + root disk interface
+  local kernel_file=""
+  local initrd_args=()
+  local drive_args=()
+  local root_dev="/dev/sda"
+
+  if [ -f "${X86_DIR}/vmlinuz" ] && [ -f "${X86_DIR}/initrd.img" ]; then
+    kernel_file="${X86_DIR}/vmlinuz"
+    initrd_args=(-initrd "${X86_DIR}/initrd.img")
+    drive_args=(-drive "file=${X86_DIR}/overlay.qcow2,format=qcow2,if=virtio")
+    root_dev="/dev/vda"
+  elif [ -f "${X86_DIR}/bzImage" ]; then
+    kernel_file="${X86_DIR}/bzImage"
+    drive_args=(-drive "file=${X86_DIR}/overlay.qcow2,format=qcow2,if=ide")
+    root_dev="/dev/sda"
+  else
+    echo "[lab-vm] ERROR: No kernel found in ${X86_DIR} (expected vmlinuz+initrd.img or bzImage)" >&2
+    exit 1
+  fi
+
+  local extra_args=()
+  if [ "${VM_KERNEL_GDB:-0}" = "1" ]; then
+    extra_args+=(-gdb "tcp::1235")
+  fi
+
+  echo "[lab-vm] Starting x86_64 target (${accel_label}, mem=${VM_MEM}, smp=${VM_SMP})..."
+  local start_ts
+  start_ts=$(date +%s)
+
+  qemu-system-x86_64 \
+    "${accel_args[@]}" \
+    -m "$VM_MEM" -smp "$VM_SMP" \
+    -kernel "$kernel_file" \
+    "${initrd_args[@]}" \
+    "${drive_args[@]}" \
+    -append "root=${root_dev} rw console=ttyS0 net.ifnames=0 biosdevname=0 noresume quiet" \
+    -fsdev "local,id=fs0,path=${SHARED_DIR},security_model=none" \
+    -device "virtio-9p-pci,fsdev=fs0,mount_tag=hostshare" \
+    -netdev "user,id=net0,hostfwd=tcp:127.0.0.1:${VM_SSH_PORT}-:22,hostfwd=tcp:127.0.0.1:${VM_GDB_PORT}-:1234" \
+    -device "virtio-net-pci,netdev=net0" \
+    -display none \
+    -serial "file:${LOG_FILE}" \
+    -monitor "unix:${MON_SOCK},server,nowait" \
+    -pidfile "$PID_FILE" \
+    -daemonize \
+    "${extra_args[@]}"
+
+  local max_wait=80
+  local i=0
+  while [ "$i" -lt "$max_wait" ]; do
+    if ! is_running; then
+      echo "[lab-vm] ERROR: QEMU exited unexpectedly. Recent console log:" >&2
+      tail -n 30 "$LOG_FILE" >&2 || true
+      return 1
+    fi
+    if ssh -n "${SSH_OPTS[@]}" root@127.0.0.1 "true" 2>/dev/null; then
+      local end_ts elapsed
+      end_ts=$(date +%s)
+      elapsed=$((end_ts - start_ts))
+      echo "[lab-vm] Ready in ${elapsed}s! (PID $(cat "$PID_FILE"), SSH :${VM_SSH_PORT}, GDB :${VM_GDB_PORT})"
+      echo "[lab-vm] Shared folder: ${SHARED_DIR} <-> /mnt/lab"
+      echo "[lab-vm] Run 'lab-vm ssh' to enter target shell."
+      return 0
+    fi
+    sleep 0.5
+    i=$((i + 1))
+  done
+
+  echo "[lab-vm] ERROR: Timed out waiting for SSH. Check 'lab-vm log'." >&2
+  return 1
+}
+
+cmd_ssh() {
+  if ! is_running; then
+    echo "[lab-vm] Target is not running. Run 'lab-vm up' first." >&2
+    return 1
+  fi
+  exec ssh "${SSH_OPTS[@]}" root@127.0.0.1 "$@"
+}
+
+cmd_exec() {
+  if ! is_running; then
+    echo "[lab-vm] Target is not running. Run 'lab-vm up' first." >&2
+    return 1
+  fi
+  ssh -n "${SSH_OPTS[@]}" root@127.0.0.1 "$@"
+}
+
+cmd_down() {
+  if ! is_running; then
+    echo "[lab-vm] Not running."
+    rm -f "$PID_FILE" "$MON_SOCK"
+    return 0
+  fi
+  local pid
+  pid=$(cat "$PID_FILE")
+  echo "[lab-vm] Shutting down target (PID ${pid})..."
+  ssh -n "${SSH_OPTS[@]}" root@127.0.0.1 "poweroff" 2>/dev/null || true
+  local i=0
+  while [ "$i" -lt 20 ]; do
+    if ! kill -0 "$pid" 2>/dev/null; then
+      rm -f "$PID_FILE" "$MON_SOCK"
+      echo "[lab-vm] Stopped cleanly."
+      return 0
+    fi
+    sleep 0.25
+    i=$((i + 1))
+  done
+  kill "$pid" 2>/dev/null || true
+  sleep 0.5
+  kill -9 "$pid" 2>/dev/null || true
+  rm -f "$PID_FILE" "$MON_SOCK"
+  echo "[lab-vm] Stopped."
+}
+
+cmd_reset() {
+  cmd_down
+  rm -f "${X86_DIR}/overlay.qcow2"
+  ensure_overlay
+  echo "[lab-vm] Overlay reset to clean factory snapshot ($(du -h "${X86_DIR}/overlay.qcow2" | awk '{print $1}'))."
+}
+
+cmd_status() {
+  if is_running; then
+    local pid ssh_ok="no"
+    pid=$(cat "$PID_FILE")
+    ssh -n "${SSH_OPTS[@]}" root@127.0.0.1 "true" 2>/dev/null && ssh_ok="yes"
+    echo "Status : RUNNING (PID ${pid})"
+    echo "SSH    : ${ssh_ok} (127.0.0.1:${VM_SSH_PORT})"
+    echo "GDB    : 127.0.0.1:${VM_GDB_PORT}"
+    echo "Shared : ${SHARED_DIR} <-> /mnt/lab"
+  else
+    echo "Status : STOPPED"
+  fi
+  if [ -f "${X86_DIR}/overlay.qcow2" ]; then
+    echo "Overlay: $(du -h "${X86_DIR}/overlay.qcow2" | awk '{print $1}') (backed by base.qcow2)"
+  fi
+}
+
+cmd_log() {
+  if [ -f "$LOG_FILE" ]; then
+    cat "$LOG_FILE"
+  else
+    echo "[lab-vm] No console log yet."
+  fi
+}
+
+cmd_dump_arm64_dtb() {
+  local out_dts="${1:-/opt/lab-vm/arm64/virt.dts}"
+  local out_dtb="${out_dts%.dts}.dtb"
+  mkdir -p "$(dirname "$out_dts")"
+  qemu-system-aarch64 -M "virt,dumpdtb=${out_dtb}" -cpu cortex-a53 -m 256M -nographic >/dev/null 2>&1 || true
+  dtc -I dtb -O dts -o "$out_dts" "$out_dtb" 2>/dev/null
+  echo "[lab-vm] Dumped ARM64 virt DTB -> ${out_dtb} & decompiled -> ${out_dts} ($(wc -l < "$out_dts") lines)"
+}
+
+usage() {
+  cat <<USAGE
+lab-vm - Linux SysLab QEMU Target Manager
+
+Usage:
+  lab-vm up                 Start x86_64 target VM in background (auto KVM/TCG)
+  lab-vm ssh                Open interactive SSH shell inside target VM
+  lab-vm exec <cmd...>      Run a command inside target VM
+  lab-vm status             Show target VM status, ports, and overlay disk size
+  lab-vm log                Print serial boot console log
+  lab-vm down               Gracefully power off target VM
+  lab-vm reset              Reset target disk overlay to clean factory state (<1s)
+  lab-vm dump-arm64-dtb [f] Dump & decompile QEMU ARM64 virt Device Tree (.dtb/.dts)
+USAGE
+}
+
+case "${1:-}" in
+  up)             shift; cmd_up "$@" ;;
+  ssh)            shift; cmd_ssh "$@" ;;
+  exec)           shift; cmd_exec "$@" ;;
+  down)           shift; cmd_down "$@" ;;
+  reset)          shift; cmd_reset "$@" ;;
+  status)         shift; cmd_status "$@" ;;
+  log)            shift; cmd_log "$@" ;;
+  dump-arm64-dtb) shift; cmd_dump_arm64_dtb "$@" ;;
+  *)              usage; exit 1 ;;
+esac

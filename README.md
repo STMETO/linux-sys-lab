@@ -1,148 +1,193 @@
-# Debug Learning Lab
+# Linux SysLab
 
-一个面向 C/C++ 工程师和 Linux 工程师、通过动手实验学习调试、故障定位和性能分析的实践项目。
+> 一套面向 C/C++ 与 Linux 工程师的**系统底层、调试、排障与内核追踪**实战实验室。
+>
+> **不背命令，不啃干瘪手册** —— 每个实验都从一个“跑起来就出问题”的真实场景出发，带你用 **复现现象 → 收集证据 → 定位根因 → 修复验证** 的工程闭环，从零入门到看懂系统底层。
 
-项目中的每个实验都是一个可以独立运行的小项目，包含示例源码、Makefile 和循序渐进的 README。学习重点不是记住命令，而是建立“现象 → 证据 → 定位 → 验证”的调试方法。
+> 🚧 **V2 重构说明**：本项目正在从早期的 `debug-learning-lab` 全面升级重构为 **Linux SysLab (V2)**（当前位于 `v2` 分支），采用**一站式 Docker + QEMU 靶机**架构，所有实验将按“说人话、有实测输出、有原理图解”的标准全新重写。旧版全部内容已归档在 `archive/v1` 分支、`v1-legacy` 标签以及当前目录的 [`legacy-v1/`](legacy-v1/) 文件夹中供对照参考，随着新模块逐一重写完毕将逐步移除。
 
-## 涵盖工具
+---
 
-| 工具 | 用途 | 状态 |
-|------|------|------|
-| [GDB](gdb/) | C/C++ 源码级调试器 | ✅ 12 个实验全部就绪 |
-| [ASan](asan/) (AddressSanitizer) | 内存错误检测 | ✅ 10 个实验全部就绪 |
-| [构建系统](build/)（Makefile / CMake） | C/C++ 构建、链接、测试与构建诊断 | ✅ 22 个实验全部就绪 |
-| [ELF 与链接](elf/) | 二进制结构、符号、静态/动态链接与加载器诊断 | ✅ 12 个实验全部就绪 |
-| [Linux 现场排障](linux/) | 进程、资源、procfs、日志、文件与网络现场收集 | ✅ 12 个实验全部就绪 |
-| [网络排障](network/)（tcpdump） | 路由、DNS、TCP/UDP、HTTP 与抓包分析 | ✅ 12 个实验全部就绪 |
-| [Git](git/) | 版本控制基础、历史追踪与回归定位 | ✅ 12 个实验全部就绪 |
-| [Protobuf](protobuf/) | Schema、C++ 代码生成、序列化与兼容性诊断 | ✅ 12 个实验全部就绪 |
-| [strace](strace/) | 系统调用追踪 | ✅ 8 个实验全部就绪 |
-| [ltrace](ltrace/) | 库函数调用追踪 | ✅ 6 个实验全部就绪 |
-| [Valgrind](valgrind/) | 内存错误与泄漏检测 | ✅ 5 个实验全部就绪 |
-| [perf](perf/) | 性能分析 (CPU profiling) | ✅ 13 个实验全部就绪 |
-| [ftrace](ftrace/) | 内核函数追踪 | ✅ 10 个实验全部就绪 |
-| [Perfetto](perfetto/) | 系统级全栈追踪与 SQL 分析 | ✅ 9 个实验全部就绪（含 UI 指南） |
-| bpftrace / eBPF | 动态内核/用户态追踪 | ⏸️ WSL2 内核无 BTF 支持，跳过 |
+## 一、这个实验室是怎么跑起来的？（10 秒看懂架构）
 
-当前共包含 **155 个实验**：GDB 12 个、ASan 10 个、构建系统 22 个、ELF 与链接 12 个、Linux 现场排障 12 个、网络排障 12 个、Git 12 个、Protobuf 12 个、strace 8 个、ltrace 6 个、Valgrind 5 个、perf 13 个、ftrace 10 个、Perfetto 9 个。
+很多底层工具（`ftrace`、`eBPF/bpftrace`、`perf`、`Perfetto`、网络故障模拟、设备树）在普通 Docker 容器或 Windows/macOS 本机上**根本跑不通，或者一折腾就把宿主机内核搞炸**。
 
-## 项目结构
+所以 **Linux SysLab** 把环境清晰地拆成两层，但全部装进**同一个容器**里，让你只开一个入口就能学完从用户态到内核态的全部内容：
 
-```
-debug-learning-lab/
-├── gdb/                  # GDB 调试实验（✅ 12 个实验）
-├── asan/                 # ASan 内存检测实验（✅ 10 个实验）
-├── build/                # Makefile / CMake 构建系统（✅ 22 个实验）
-├── elf/                  # ELF、符号与动态链接（✅ 12 个实验）
-├── linux/                # Linux 现场排障与命令行工具（✅ 12 个实验）
-├── network/              # 网络排障与 tcpdump（✅ 12 个实验）
-├── git/                  # Git 基础与版本定位（✅ 12 个实验）
-├── protobuf/             # Protobuf C++ 与协议诊断（✅ 12 个实验）
-├── strace/               # strace 系统调用追踪（✅ 8 个实验）
-├── ltrace/               # ltrace 库函数调用追踪（✅ 6 个实验）
-├── valgrind/             # Valgrind 内存错误检测（✅ 5 个实验）
-├── perf/                 # perf 性能分析（✅ 13 个实验）
-├── ftrace/               # ftrace 内核函数追踪（✅ 10 个实验）
-├── perfetto/             # Perfetto 全栈追踪（✅ 9 个实验）
-├── lib/                  # 外部依赖或辅助资源（按模块说明使用）
-└── ...
+```text
+┌────────────────────────────────────────────────────────────────────┐
+│  你的电脑（Windows / Linux / macOS）                                │
+│  只用你最顺手的 VS Code + 浏览器（看 Perfetto UI / 火焰图 SVG）       │
+└───────────────────────────────┬────────────────────────────────────┘
+                                │ 一条命令启动，无需本机装任何 Linux 工具
+                                ▼
+┌────────────────────────────────────────────────────────────────────┐
+│  统一开发容器：linux-sys-lab（Host 开发机 + 托管 QEMU）              │
+│                                                                    │
+│  ┌──────────────────────────┐    SSH / GDB    ┌─────────────────┐  │
+│  │  Host 工具链 & 用户态实验  │ ◄─────────────► │ QEMU 靶机从机    │  │
+│  │  • gcc / cmake / dtc     │                 │ • 独立 Linux 内核│  │
+│  │  • aarch64 交叉编译       │                 │ • ftrace / eBPF │  │
+│  │  • gdb / asan / valgrind │                 │ • perf/Perfetto │  │
+│  │  • strace / ltrace       │                 │ • tcpdump / tc  │  │
+│  │  • lab-vm 靶机管家        │                 │ • arm64 设备树  │  │
+│  └────────────┬─────────────┘                 └────────┬────────┘  │
+│               │          9P 实时共享目录                │           │
+│               └────► /workspace/linux-sys-lab ◄────────┘           │
+│                      （容器内）  ⇄  （靶机 /mnt/lab）                │
+└────────────────────────────────────────────────────────────────────┘
 ```
 
-## 快速开始
+**三个让你用得极爽的设计：**
+1. **绝不在串口里写代码**：代码在容器（或宿主机 VS Code）里写、在容器里编译，通过 **9P 共享目录**实时同步到靶机 `/mnt/lab`；靶机里直接运行、抓包、追踪，生成的 `.perfetto-trace` / `.pcap` / 火焰图直接落盘回宿主机打开。
+2. **一个 Dockerfile 全自动打包**：采用 3 阶段构建，**自动内置 Debian 官方 6.1 内核（原生带 BTF/eBPF、ftrace、perf、9P）与完整靶机系统**，不需要你手动编译内核，也不需要到处找镜像。
+3. **随便折腾，1 秒还原**：靶机磁盘基于只读母盘做 `qcow2` 差分快照。哪怕做排障实验把系统、网络、防火墙全玩炸了，敲一条 `lab-vm reset`，**1 秒满血复活**。
 
-### 环境要求
+---
 
-- Linux 系统（WSL2 / 虚拟机 / 原生均可）
-- GCC 或 Clang（需带调试符号 `-g`）
-- GDB（建议 10.0+）
-- CMake 3.21+ 与 GNU Make（学习构建系统模块时需要；Ninja 可选）
+## 二、3 分钟一键部署
+
+### 前置要求
+你电脑上只需要装好 **Docker**（Windows 推荐使用 Docker Desktop + WSL2；Linux / macOS 装好 Docker 与 Compose 即可）。
+
+### 第 1 步：克隆仓库并一键启动
+
+**Linux / macOS / WSL2：**
+```bash
+git clone https://github.com/STMETO/linux-sys-lab.git
+cd linux-sys-lab
+
+# 一键构建并启动（会自动探测 /dev/kvm：有则开启 KVM 硬件加速，无则自动兼容模式）
+./scripts/syslab.sh up
+
+# 进入开发容器
+./scripts/syslab.sh enter
+```
+
+**Windows (PowerShell)：**
+```powershell
+git clone https://github.com/STMETO/linux-sys-lab.git
+cd linux-sys-lab
+
+# 一键构建并启动（自动探测 WSL2 的 /dev/kvm）
+.\scripts\syslab.ps1 up
+
+# 进入开发容器
+.\scripts\syslab.ps1 enter
+```
+
+> 💡 **网络与镜像源提示**：
+> - 默认使用国内北外 HTTPS 镜像源（`APT_MIRROR=cn`），首次构建约需 3~5 分钟（会一并打包好宿主机工具和 QEMU 靶机母盘）；
+> - 如果你在海外环境，构建前加环境变量 `APT_MIRROR=global` 即可切回官方源：
+>   ```bash
+>   APT_MIRROR=global ./scripts/syslab.sh up
+>   ```
+> - 如果想用 **VS Code Remote-SSH** 连进容器写代码：容器已自动启动 SSH 服务，端口映射为 `127.0.0.1:2228`，用户 `root`，默认密码 `syslab`（可在 `docker-compose.yml` 中通过 `SYSLAB_SSH_PORT` 修改端口）。
+
+### 第 2 步：在容器里拉起 QEMU 靶机
+
+进入容器终端后，敲两条命令就能登录进独立的 Linux 靶机：
 
 ```bash
-# Ubuntu/Debian
-sudo apt install gdb gcc build-essential cmake ninja-build binutils file
+# 1. 启动后台 QEMU 靶机（KVM 模式下约 5 秒就绪）
+lab-vm up
 
-# 验证安装
-gdb --version
+# 2. 免密 SSH 进入靶机（自动切到共享目录 /mnt/lab，支持同时开多个终端！）
+lab-vm ssh
 ```
 
-### 开始第一个实验
+看到 `root@syslab-x86:/mnt/lab#` 提示符，就说明整套环境已经 100% 就绪！
 
+### 验证一次 Host ↔ 靶机 协同闭环
 ```bash
-cd gdb/01-hello-gdb/
-make
-gdb ./hello
+# 在容器里确认当前目录，并一键检查靶机内核与核心追踪工具
+lab-vm exec "uname -r && ls -lh /sys/kernel/btf/vmlinux && bpftrace --version && perf --version"
 ```
 
-然后跟着 [实验教程](gdb/01-hello-gdb/README.md) 一步步操作。
+---
 
-### 使用 Docker（无需本地安装工具）
+## 三、`lab-vm` 靶机日常命令速查
 
-项目提供了开箱即用的 Docker 镜像，预装所有调试工具，免去环境配置的麻烦。
+在开发容器内任意路径均可直接运行 `lab-vm`：
 
+| 命令 | 作用 | 什么时候用 |
+|---|---|---|
+| `lab-vm up` | 后台启动 `x86_64` 靶机（自动 KVM/TCG） | 开始底层实验前 |
+| `lab-vm ssh` | 免密登录靶机交互终端（可多开） | 终端 A 跑压测，终端 B 跑 `ftrace`/`bpftrace`/`tcpdump` |
+| `lab-vm exec "<命令>"` | 在容器里直接向靶机发一条命令 | 自动化脚本、快速验证 |
+| `lab-vm status` | 查看靶机状态、SSH/GDB 端口、差分盘大小 | 确认靶机是否在线 |
+| `lab-vm log` | 查看靶机串口启动日志 | 排查内核启动或 panic 信息 |
+| `lab-vm reset` | **1 秒重置靶机磁盘回干净出厂态** | 改坏网络/系统配置、想重新开始时 |
+| `lab-vm down` | 优雅关闭靶机 | 做完实验释放内存 |
+| `lab-vm dump-arm64-dtb` | 导出并反编译 QEMU ARM64 `virt` 设备树 | 设备树（DTS/DTB）专题实验 |
+
+**端口与目录映射一览（容器内部）：**
+- 共享目录：容器 `/workspace/linux-sys-lab` ⇄ 靶机 `/mnt/lab`
+- 靶机 SSH：`127.0.0.1:2222` → 靶机 `22`（已内置免密密钥；串口默认自动登录，密码 `lab`）
+- 靶机 GDB：`127.0.0.1:1234` → 靶机 `1234`（用于 `gdbserver` 远程调试）
+
+---
+
+## 四、V2 学习路线与课程规划
+
+V2 版本遵循**“减量提质、故障驱动”**原则：每个模块精炼为 **5~8 个递进式精品实验**，先学会动手用环境，再从用户态一路打通到内核与硬件抽象层：
+
+| 阶段 | 模块 | 运行环境 | 你将掌握的核心能力 | V2 状态 |
+|---|---|---|---|---|
+| **00** | [**QEMU 靶机与远程工作流**](labs/00-qemu-lab/) | `Host + QEMU` | 理解宿主机/靶机分离架构、9P 共享、快照回滚与 `gdbserver` 远程调试 | 🚧 规划中 |
+| **01** | [**构建系统与 ELF 二进制**](labs/01-build-elf/) | `Host 容器` | Makefile/CMake 实战、编译链接过程、符号表、`readelf`/`objdump`/动态加载排障 | 🚧 规划中 |
+| **02** | [**GDB 源码级与远程调试**](labs/02-gdb/) | `Host + QEMU` | 断点、栈帧、观察点、多线程/死锁、Core Dump 分析与跨机远程调试 | 🚧 规划中 |
+| **03** | [**内存故障专题（ASan + Valgrind）**](labs/03-memory/) | `Host 容器` | 越界、UAF、野指针、内存泄漏与未初始化读取的快速定位与原理对比 | 🚧 规划中 |
+| **04** | [**用户态边界追踪（strace + ltrace）**](labs/04-syscalls/) | `Host / QEMU` | 不看源码定位卡死、权限失败、配置文件读错、动态库行为异常 | 🚧 规划中 |
+| **05** | [**Linux 现场与网络排障**](labs/05-linux-net/) | `QEMU x86_64` | `/proc`、进程/FD/资源现场收集、`ss`、`tcpdump`、`tc netem` 真实丢包延迟排障 | 🚧 规划中 |
+| **06** | [**perf 性能剖析与火焰图**](labs/06-perf/) | `QEMU x86_64` | CPU 热点定位、调用栈采样、火焰图解读与调度/IO/网络 Tracepoint 追踪 | 🚧 规划中 |
+| **07** | [**ftrace 与 eBPF (bpftrace)**](labs/07-ftrace-ebpf/) | `QEMU x86_64` | 内核函数执行流追踪、微秒级延迟剖析、基于 BTF 的动态 eBPF 观测 | 🚧 规划中 |
+| **08** | [**Perfetto 全栈追踪与 SQL 分析**](labs/08-perfetto/) | `QEMU + 浏览器` | 把内核调度、ftrace 与应用埋点放进同一条时间线，用 SQL 精确定位根因 | 🚧 规划中 |
+| **09** | [**设备树（DTS/DTB/Overlay）**](labs/09-devicetree/) | `QEMU arm64` | 理解硬件描述机制、反编译与修改 DTB、设备树插件（Overlay）与驱动匹配 | 🚧 规划中 |
+
+---
+
+## 五、常见问题（FAQ）
+
+**Q1：我的电脑（例如 macOS 或未开启虚拟化的机器）没有 `/dev/kvm` 还能用吗？**
+可以。`scripts/syslab.sh` 和 `lab-vm` 会自动检测 `/dev/kvm`；如果没有，QEMU 会自动切换为 TCG 软件模拟模式。除了开启全量内核函数追踪时稍慢一些外，所有实验命令完全一致。
+
+**Q2：为什么在 Windows WSL2 里跑 QEMU 时，`perf stat -e cycles` 提示 `<not supported>`？**
+因为 Windows 下的路径是 `Hyper-V → WSL2 → QEMU/KVM`（嵌套虚拟化），Hyper-V 默认不透传底层物理 CPU 的硬件性能计数器（PMU）。**这不影响绝大多数实战**：本实验室的 CPU 采样（`cpu-clock`/`task-clock`）、火焰图和全部内核 Tracepoint 事件均基于软件时钟与内核探针，在任何虚拟化环境下都 100% 可复现。
+
+**Q3：实验把靶机里的网络配置或系统文件搞坏了怎么办？**
+在开发容器里运行 `lab-vm reset && lab-vm up`，靶机会丢弃差分盘，瞬间回到干净的初始系统；而你写在 `/mnt/lab`（即共享目录）里的代码和笔记**完全不受影响**。
+
+**Q4：宿主机 `2228` 端口已经被占用了怎么办？**
+启动前通过环境变量换一个端口即可，例如：
 ```bash
-# 构建镜像
-docker build -t debug-learning-lab .
-
-# 启动容器（基础模式，支持 gdb/strace/ltrace/valgrind）
-docker run -it --cap-add=SYS_PTRACE --security-opt seccomp=unconfined \
-    -v $(pwd):/workspace/debug-learning-lab \
-    debug-learning-lab
-
-# 启动容器（全功能模式，额外支持 perf/bpftrace）
-docker run -it --privileged \
-    -v /lib/modules:/lib/modules:ro \
-    -v $(pwd):/workspace/debug-learning-lab \
-    debug-learning-lab
+SYSLAB_SSH_PORT=2233 ./scripts/syslab.sh up
 ```
 
-| 运行模式 | 需要的参数 | 可用工具 |
-|----------|-----------|----------|
-| 基础模式 | `--cap-add=SYS_PTRACE --security-opt seccomp=unconfined` | gdb, strace, ltrace, valgrind |
-| 全功能模式 | `--privileged -v /lib/modules:/lib/modules:ro` | 以上全部 + perf, bpftrace |
+---
 
-> ⚠️ **perf 模块注意**：perf 需要 WSL2 原生 shell 环境，Docker 容器内 `perf_event_open()` 系统调用受限。详见 [perf 模块 README](perf/README.md)。
+## 六、仓库目录结构
 
-容器启动后会自动进入实验目录，所有工具可直接使用。
+```text
+linux-sys-lab/
+├── env/
+│   ├── docker/
+│   │   ├── Dockerfile          # 3 阶段一体镜像（自动打包宿主机工具 + Debian 6.1 靶机）
+│   │   └── entrypoint.sh       # 容器启动脚本（自动初始化靶机卷 + 拉起 sshd）
+│   └── qemu/
+│       └── scripts/
+│           └── lab-vm          # QEMU 靶机一键管理 CLI
+├── scripts/
+│   ├── syslab.sh               # Linux / macOS / WSL2 一键启动入口
+│   └── syslab.ps1              # Windows PowerShell 一键启动入口
+├── labs/                       # V2 全新重构的编号实验模块（00 ~ 09）
+├── docs/
+│   └── LAB_STANDARD.md         # V2 单实验编写规范与验收清单
+├── legacy-v1/                  # V1 历史教程参考区（重构完成后逐步清理）
+├── lib/                        # 辅助工具子模块（如 FlameGraph）
+├── docker-compose.yml          # 通用跨平台编排配置
+├── docker-compose.kvm.yml      # KVM 硬件加速叠加配置（脚本自动按需启用）
+└── README.md                   # 本说明文档
+```
 
-## 学习路线
-
-1. **构建系统** — 先理解编译、链接、调试符号与 Debug/Release 构建
-2. **ELF 与链接** — 看懂符号、调试信息、库依赖与动态加载过程
-3. **Linux 现场排障** — 用命令行收集进程、资源、文件、日志和端口证据
-4. **网络排障** — 用 `ss`、tcpdump、DNS 和 HTTP 证据定位连接问题
-5. **Git** — 用历史、blame 和 bisect 定位行为从哪个提交开始改变
-6. **GDB** — 从源码级调试开始，建立最直观的调试心智模型
-7. **ASan** — 理解内存错误类型及其检测原理
-8. **strace / ltrace** — 从系统调用和库调用层面观察程序行为
-9. **Valgrind** — 不重编译的内存检测，未初始化值等独家能力
-10. **perf** — 从 CPU 角度分析性能瓶颈，深入内核事件追踪
-11. **ftrace** — 内核函数全量追踪，微秒级延迟分析
-12. **Perfetto** — 把内核事件、CPU 采样和应用埋点放到同一条时间线上分析
-
-构建系统模块与 GDB、ASan 的联系最紧密；如果你已经完成它们，也可以按需要交叉学习。
-
-## 后续教程规划
-
-优先级用于安排后续开发顺序，不代表学习者必须一次完成全部内容。
-
-| 状态/优先级 | 教程主题 | 推荐范围 | 为什么排在这里 |
-|-------------|----------|----------|----------------|
-| ✅ 已实现 | [**Makefile 与 CMake**](build/) | 规则与变量、增量构建、库、Debug/Release、Sanitizer、测试、安装与 Preset | 22 个实验从基础语法递进到多文件项目、target 依赖传播和双构建系统综合实践 |
-| ✅ 已实现 | [**Linux 调试必备命令**](linux/) | 进程、资源、procfs、`find`、文本管道、`lsof`、`ss`、环境与日志 | 12 个实验围绕服务现场收集证据，而非零散罗列命令 |
-| ✅ 已实现 | [**网络排障与 tcpdump**](network/) | 路由、DNS、TCP/UDP、HTTP、BPF 过滤、pcap 与 Wireshark | 12 个实验以 loopback 为主，覆盖从 socket 状态到报文证据的完整链路 |
-| ✅ 已实现 | [**ELF、符号与动态链接工具**](elf/) | `file`、`ldd`、`readelf`、`nm`、`objdump`、`strings`、`addr2line`、`LD_DEBUG` | 12 个实验覆盖二进制结构、符号、调试信息、静态/动态库与综合排障 |
-| ✅ 已实现 | [**Git 调试工作流**](git/) | `log`、`diff`、`blame`、`bisect`、标签、恢复与 worktree | 12 个实验覆盖基础协作与版本回归定位 |
-| ✅ 已实现 | [**Protobuf 调试**](protobuf/) | `.proto`、`protoc`、C++ 生成代码、序列化、兼容性与二进制检查 | 12 个实验从基础 schema 递进到协议演进和解析失败诊断 |
-
-构建系统、ELF、Linux 现场排障与网络模块已为后续 Protobuf 调试教程准备了构建、二进制和网络基础。
-
-## 贡献
-
-欢迎提交新的实验、修复错误或改进文档。每个实验目录应保持独立，包含：
-- `README.md` — 实验目标、步骤、思考题
-- 示例源码
-- Makefile（如适用）
-
-TodoList:
-    1.增加设备树插件的教程
-    2.重构不合理的教程
+> 📖 参与编写或查阅 V2 质量标准，请查看 [docs/LAB_STANDARD.md](docs/LAB_STANDARD.md)。
