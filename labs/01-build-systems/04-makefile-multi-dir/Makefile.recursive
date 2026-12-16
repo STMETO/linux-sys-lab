@@ -1,0 +1,21 @@
+# 传统递归 Make（Recursive Make）：
+#   顶层依次调用子目录的 $(MAKE) -C，每个子目录各自维护一份独立的依赖图。
+#   注意：必须显式声明 app 依赖 libs/core 和 libs/codec，否则 make -j 会提前链接失败。
+
+.PHONY: all clean core codec app
+
+all: app
+
+core:
+	$(MAKE) -C libs/core
+
+codec: core
+	$(MAKE) -C libs/codec
+
+app: codec
+	$(MAKE) -C app
+
+clean:
+	$(MAKE) -C app clean
+	$(MAKE) -C libs/codec clean
+	$(MAKE) -C libs/core clean

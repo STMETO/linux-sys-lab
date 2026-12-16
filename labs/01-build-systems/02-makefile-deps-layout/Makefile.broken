@@ -1,0 +1,23 @@
+# 反面教材：只声明了 .o 依赖 .c，没有声明对 include/packet.h 的依赖
+CC      := gcc
+CFLAGS  := -g -O0 -Wall -Wextra -Iinclude
+BUILD   := build_broken
+TARGET  := $(BUILD)/app
+OBJS    := $(BUILD)/main.o $(BUILD)/writer.o $(BUILD)/reader.o
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^
+
+# 缺头文件依赖：修改 include/packet.h 后直接 make 不会触发重编
+$(BUILD)/%.o: src/%.c | $(BUILD)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD):
+	mkdir -p $@
+
+clean:
+	rm -rf $(BUILD)
+
+.PHONY: all clean

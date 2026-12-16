@@ -80,7 +80,7 @@ Pointer size : 8 bytes
 bash: ./hello_arm64: cannot execute binary file: Exec format error
 ```
 
-`Exec format error` 正是 Linux 内核在检查 ELF 文件头的 `Machine: AArch64` 字段后发现“当前 CPU 是 x86_64，不认识 ARM64 指令集”而拒绝加载的结果。后续在 [01-build-elf](../../01-build-elf/) 模块里，我们会系统拆解整个 ELF 结构与加载过程。
+`Exec format error` 正是 Linux 内核在检查 ELF 文件头的 `Machine: AArch64` 字段后发现“当前 CPU 是 x86_64，不认识 ARM64 指令集”而拒绝加载的结果。后续在 [02-elf-and-linking](../../02-elf-and-linking/) 模块里，我们会系统拆解整个 ELF 结构与加载过程。
 
 ---
 
@@ -164,7 +164,7 @@ grep -n "stdout-path" virt.dts
 
 这就是为什么 ARM64 内核启动时知道该把开机日志打印到哪个串口设备。
 
-在后续的 [09-devicetree](../../09-devicetree/) 模块中，我们会亲手修改 `.dts`、编写设备树插件（Overlay），并把它们加载进 QEMU ARM64 内核验证驱动匹配。
+在后续的 [10-devicetree](../../10-devicetree/) 模块中，我们会亲手修改 `.dts`、编写设备树插件（Overlay），并把它们加载进 QEMU ARM64 内核验证驱动匹配。
 
 ---
 
@@ -198,4 +198,4 @@ grep -n "stdout-path" virt.dts
 - 宿主机 GDB 远程连接靶机 `gdbserver`（[04](04-remote-gdb/)）
 - ARM64 交叉编译与设备树导出（[05](05-arm64-dtb-preview/)）
 
-接下来你可以按学习路线进入 [01 - 构建系统与 ELF 二进制](../../01-build-elf/)，或直接跳到你感兴趣的专题模块。
+接下来你可以按学习路线进入 [01 - 构建系统（Makefile 与 CMake）](../../01-build-systems/)，或直接跳到你感兴趣的专题模块。
