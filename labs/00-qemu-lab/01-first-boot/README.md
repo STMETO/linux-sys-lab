@@ -47,6 +47,7 @@ Overlay: 50M (backed by base.qcow2)
 ```
 
 这四行信息分别告诉你：
+
 - 靶机进程在后台运行中，且 SSH 已就绪；
 - 容器本地端口 `2222` 转发到靶机 SSH（`22`），`1234` 转发到靶机调试端口；
 - 容器里的项目目录已通过 9P 协议挂载到靶机的 `/mnt/lab`。
@@ -59,7 +60,7 @@ Overlay: 50M (backed by base.qcow2)
 
 ### 第一步：在开发容器（Host）编译并运行
 
-在**开发容器**终端执行：
+在 **开发容器** 终端执行：
 
 ```bash
 cd labs/00-qemu-lab/01-first-boot
@@ -89,7 +90,7 @@ lab-vm ssh
 
 登录成功后，终端提示符会变成靶机的主机名（例如 `root@syslab-x86:/mnt/lab#` 或 `root@lab-target-x86:/mnt/lab#`），且默认位于 `/mnt/lab`。
 
-在**靶机**终端中直接运行刚才在容器里编好的 `env_probe`（无需重新编译，也无需 `scp`）：
+在 **靶机** 终端中直接运行刚才在容器里编好的 `env_probe`（无需重新编译，也无需 `scp`）：
 
 ```bash
 cd /mnt/lab/labs/00-qemu-lab/01-first-boot
@@ -162,13 +163,13 @@ lab-vm exec "cd /mnt/lab/labs/00-qemu-lab/01-first-boot && ./env_probe"
 
 ## 5. 📝 本节命令小结
 
-| 命令 | 执行位置 | 作用 |
-|---|---|---|
-| `lab-vm up` | Host 容器 | 后台启动 `x86_64` 靶机并等待 SSH 就绪 |
-| `lab-vm status` | Host 容器 | 查看靶机状态、端口映射和共享目录路径 |
-| `lab-vm ssh` | Host 容器 | 免密进入靶机交互式终端 |
-| `lab-vm exec "<命令>"` | Host 容器 | 在靶机执行单条命令并返回结果 |
-| `exit` | QEMU 靶机 | 退出 SSH 会话（不会关闭靶机） |
+| 命令                     | 执行位置  | 作用                                    |
+| ------------------------ | --------- | --------------------------------------- |
+| `lab-vm up`            | Host 容器 | 后台启动 `x86_64` 靶机并等待 SSH 就绪 |
+| `lab-vm status`        | Host 容器 | 查看靶机状态、端口映射和共享目录路径    |
+| `lab-vm ssh`           | Host 容器 | 免密进入靶机交互式终端                  |
+| `lab-vm exec "<命令>"` | Host 容器 | 在靶机执行单条命令并返回结果            |
+| `exit`                 | QEMU 靶机 | 退出 SSH 会话（不会关闭靶机）           |
 
 ---
 
@@ -182,11 +183,11 @@ lab-vm exec "cd /mnt/lab/labs/00-qemu-lab/01-first-boot && ./env_probe"
 
 ## 7. 🚧 常见错误
 
-| 现象 | 原因 | 解决方法 |
-|---|---|---|
-| `lab-vm ssh` 提示 `Target is not running` | 靶机尚未启动 | 先在容器内执行 `lab-vm up` |
-| 在靶机里找不到刚编好的程序 | 没进 `/mnt/lab` 目录，停在了 `/root` | 执行 `cd /mnt/lab/labs/00-qemu-lab/01-first-boot` |
-| `lab-vm up` 长时间卡在等待 SSH | 可能是首次启动慢或内核启动异常 | 新开容器终端执行 `lab-vm log` 查看靶机串口启动日志 |
+| 现象                                          | 原因                                     | 解决方法                                             |
+| --------------------------------------------- | ---------------------------------------- | ---------------------------------------------------- |
+| `lab-vm ssh` 提示 `Target is not running` | 靶机尚未启动                             | 先在容器内执行 `lab-vm up`                         |
+| 在靶机里找不到刚编好的程序                    | 没进 `/mnt/lab` 目录，停在了 `/root` | 执行 `cd /mnt/lab/labs/00-qemu-lab/01-first-boot`  |
+| `lab-vm up` 长时间卡在等待 SSH              | 可能是首次启动慢或内核启动异常           | 新开容器终端执行 `lab-vm log` 查看靶机串口启动日志 |
 
 ---
 

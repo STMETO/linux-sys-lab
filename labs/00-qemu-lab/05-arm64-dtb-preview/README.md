@@ -12,13 +12,14 @@
 
 ## 1. 同一份 C 代码，编出两种 CPU 架构的二进制
 
-在嵌入式开发或跨平台编译中，你经常会在 `x86_64` 电脑上，把代码编译给 `ARM64` 开发板运行——这个过程叫**交叉编译（Cross-Compilation）**。
+在嵌入式开发或跨平台编译中，你经常会在 `x86_64` 电脑上，把代码编译给 `ARM64` 开发板运行——这个过程叫 **交叉编译（Cross-Compilation）**。
 
 [hello_arch.c](hello_arch.c) 会根据编译期宏打印目标架构与指针大小，而 [Makefile](Makefile) 会用两套编译器分别生成两个文件：
+
 - `gcc` → `hello_x86`（给本机/当前 `x86_64` 靶机跑）
 - `aarch64-linux-gnu-gcc` → `hello_arm64`（给 `ARM64` 机器跑）
 
-在**开发容器（Host）**中执行：
+在 **开发容器（Host）** 中执行：
 
 ```bash
 cd labs/00-qemu-lab/05-arm64-dtb-preview
@@ -111,6 +112,7 @@ make dtb
 打开 `./virt.dts`（或用 `grep` / `sed` 查看），你会看到内核开机时收到的“硬件说明书”：
 
 ### ① 内存节点（`memory@40000000`）
+
 ```bash
 sed -n '18,22p' virt.dts
 ```
@@ -128,6 +130,7 @@ sed -n '18,22p' virt.dts
 - 内存大小：`0x10000000` = **256 MiB**（正好对应 `lab-vm dump-arm64-dtb` 里传给 QEMU 的 `-m 256M` 参数）。
 
 ### ② 串口控制器节点（`pl011@9000000`）
+
 ```bash
 grep -n -A 7 "pl011@" virt.dts
 ```
@@ -148,6 +151,7 @@ grep -n -A 7 "pl011@" virt.dts
 - `compatible = "arm,pl011\0arm,primecell"`：内核靠这个字符串把该设备节点和对应的 PL011 串口驱动匹配起来。
 
 ### ③ `chosen` 节点里的默认控制台
+
 ```bash
 grep -n "stdout-path" virt.dts
 ```
@@ -166,13 +170,13 @@ grep -n "stdout-path" virt.dts
 
 ## 5. 📝 本节命令小结
 
-| 命令 | 作用 |
-|---|---|
-| `aarch64-linux-gnu-gcc -o out src.c` | 在 x86_64 宿主机交叉编译 ARM64 可执行文件 |
-| `file <二进制>` | 查看可执行文件的位数、CPU 架构与动态链接器 |
-| `readelf -h <二进制>` | 查看 ELF 文件头中的 `Machine`、入口地址等信息 |
-| `lab-vm dump-arm64-dtb ./virt.dts` | 导出 QEMU ARM64 `virt` 主板的 DTB 并反编译为 DTS |
-| `dtc -I dtb -O dts` / `dtc -I dts -O dtb` | 设备树二进制（DTB）与文本源码（DTS）互转 |
+| 命令                                          | 作用                                               |
+| --------------------------------------------- | -------------------------------------------------- |
+| `aarch64-linux-gnu-gcc -o out src.c`        | 在 x86_64 宿主机交叉编译 ARM64 可执行文件          |
+| `file <二进制>`                             | 查看可执行文件的位数、CPU 架构与动态链接器         |
+| `readelf -h <二进制>`                       | 查看 ELF 文件头中的 `Machine`、入口地址等信息    |
+| `lab-vm dump-arm64-dtb ./virt.dts`          | 导出 QEMU ARM64 `virt` 主板的 DTB 并反编译为 DTS |
+| `dtc -I dtb -O dts` / `dtc -I dts -O dtb` | 设备树二进制（DTB）与文本源码（DTS）互转           |
 
 ---
 
@@ -187,6 +191,7 @@ grep -n "stdout-path" virt.dts
 ## 模块总结
 
 到这里，你已经完成了入门模块 **00-qemu-lab** 的全部 5 个实验，掌握了整个实验室最核心的底座操作：
+
 - 启动靶机与 9P 共享目录（[01](01-first-boot/)）
 - 多终端协同运行与观测（[02](02-multi-terminal/)）
 - `qcow2` 差分快照与 1 秒恢复（[03](03-snapshot-reset/)）

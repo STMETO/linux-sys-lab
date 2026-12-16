@@ -54,7 +54,7 @@ backing file format: qcow2
 
 ### 第一步：记录重置前的差分盘大小
 
-在**开发容器（Host）**执行：
+在 **开发容器（Host）** 执行：
 
 ```bash
 lab-vm up
@@ -65,7 +65,7 @@ lab-vm status
 
 ### 第二步：在靶机系统盘制造一堆修改，并在共享目录写一个标记文件
 
-在**开发容器**中通过 `lab-vm exec`（或 `lab-vm ssh` 进去）执行：
+在 **开发容器** 中通过 `lab-vm exec`（或 `lab-vm ssh` 进去）执行：
 
 ```bash
 lab-vm exec '
@@ -81,7 +81,7 @@ ls -lh /etc/syslab-broken.conf /root/big_junk.bin
 lab-vm exec 'echo "keep me safe" > /mnt/lab/labs/00-qemu-lab/03-snapshot-reset/.keep_test'
 ```
 
-再次在**开发容器**查看 `lab-vm status`：
+再次在 **开发容器** 查看 `lab-vm status`：
 
 ```bash
 lab-vm status
@@ -91,7 +91,7 @@ lab-vm status
 
 ### 第三步：执行 `lab-vm reset` 并重启靶机
 
-在**开发容器**执行：
+在 **开发容器** 执行：
 
 ```bash
 lab-vm reset
@@ -120,6 +120,7 @@ rm -f /mnt/lab/labs/00-qemu-lab/03-snapshot-reset/.keep_test
 ```
 
 你会看到：
+
 - `/etc/syslab-broken.conf` 和 `/root/big_junk.bin` 均已消失（`No such file or directory`）；
 - `/mnt/lab/.../.keep_test` 完好无损（`keep me safe`）。
 
@@ -127,10 +128,10 @@ rm -f /mnt/lab/labs/00-qemu-lab/03-snapshot-reset/.keep_test
 
 ## 3. 这意味着什么？
 
-| 所在路径 | 存储在哪里 | `lab-vm reset` 后 |
-|---|---|---|
-| `/etc`、`/root`、`/var`、`/usr`、`/tmp` | 靶机 `overlay.qcow2`（或内存 `tmpfs`） | **完全恢复出厂状态** |
-| `/mnt/lab/...` | 容器持久化代码卷（9P 挂载） | **完整保留，不受影响** |
+| 所在路径                                          | 存储在哪里                                 | `lab-vm reset` 后          |
+| ------------------------------------------------- | ------------------------------------------ | ---------------------------- |
+| `/etc`、`/root`、`/var`、`/usr`、`/tmp` | 靶机 `overlay.qcow2`（或内存 `tmpfs`） | **完全恢复出厂状态**   |
+| `/mnt/lab/...`                                  | 容器持久化代码卷（9P 挂载）                | **完整保留，不受影响** |
 
 因此后续做 `iptables` 断网、修改 `/etc/hosts`、制造磁盘满/FD 耗尽、内核参数调优等实验时，完全不必担心把系统玩坏。
 
@@ -138,11 +139,11 @@ rm -f /mnt/lab/labs/00-qemu-lab/03-snapshot-reset/.keep_test
 
 ## 4. 📝 本节命令小结
 
-| 命令 | 作用 |
-|---|---|
-| `qemu-img info /opt/lab-vm/x86_64/overlay.qcow2` | 查看差分盘的虚拟容量、实际占用与只读母盘路径 |
-| `lab-vm status` | 快速查看 `Overlay` 磁盘当前增量占用 |
-| `lab-vm reset` | 关闭靶机并重建干净的 `overlay.qcow2`（< 1 秒） |
+| 命令                                               | 作用                                             |
+| -------------------------------------------------- | ------------------------------------------------ |
+| `qemu-img info /opt/lab-vm/x86_64/overlay.qcow2` | 查看差分盘的虚拟容量、实际占用与只读母盘路径     |
+| `lab-vm status`                                  | 快速查看 `Overlay` 磁盘当前增量占用            |
+| `lab-vm reset`                                   | 关闭靶机并重建干净的 `overlay.qcow2`（< 1 秒） |
 
 ---
 

@@ -53,7 +53,7 @@
 
 **Linux / macOS / WSL2：**
 ```bash
-git clone https://github.com/STMETO/linux-sys-lab.git
+git clone --recurse-submodules https://github.com/STMETO/linux-sys-lab.git
 cd linux-sys-lab
 
 # 构建并启动容器（自动探测 /dev/kvm，存在则启用 KVM 加速）
@@ -65,7 +65,7 @@ cd linux-sys-lab
 
 **Windows (PowerShell)：**
 ```powershell
-git clone https://github.com/STMETO/linux-sys-lab.git
+git clone --recurse-submodules https://github.com/STMETO/linux-sys-lab.git
 cd linux-sys-lab
 
 # 构建并启动容器（自动探测 WSL2 中的 /dev/kvm）

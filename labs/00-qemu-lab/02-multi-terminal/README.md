@@ -14,7 +14,7 @@
 
 做后端或系统排障时，被排查的程序通常是一个一直在跑的服务（比如循环处理请求、监听端口或定时写日志），占住了当前终端。
 
-此时如果用串口控制台，你只有一个交互窗口；但通过 `lab-vm ssh`，你可以在开发容器里打开**任意多个终端**同时连进同一台 QEMU 靶机：
+此时如果用串口控制台，你只有一个交互窗口；但通过 `lab-vm ssh`，你可以在开发容器里打开 **任意多个终端** 同时连进同一台 QEMU 靶机：
 
 ```text
 终端 A（被观测对象）                     终端 B（排障观测者）
@@ -34,11 +34,12 @@
 ## 2. 编译示例程序
 
 [heartbeat.c](heartbeat.c) 是一个每秒跳动一次的常驻进程：
+
 - 启动时打印自己的 `PID`，并把心跳持续写入 `/tmp/heartbeat.log`；
 - 收到 `SIGUSR1` 信号时，打印当前累计跳动次数；
 - 收到 `SIGTERM` 或 `Ctrl+C` 时，关闭文件并优雅退出。
 
-在**开发容器（Host）**中编译：
+在 **开发容器（Host）** 中编译：
 
 ```bash
 cd labs/00-qemu-lab/02-multi-terminal
@@ -49,7 +50,7 @@ make
 
 ## 3. 双终端实战操作
 
-在 VS Code 中打开**两个开发容器终端**（下文称**终端 A** 和**终端 B**），或使用 `tmux` 分屏。
+在 VS Code 中打开 **两个开发容器终端**（下文称 **终端 A** 和 **终端 B**），或使用 `tmux` 分屏。
 
 ### 第一步（终端 A）：在靶机中启动 `heartbeat`
 
@@ -69,11 +70,11 @@ Send SIGUSR1 to print stats, SIGTERM or Ctrl+C to stop.
 [beat #003] alive (pid=306)
 ```
 
-保持终端 A 不要关闭，切换到**终端 B**。
+保持终端 A 不要关闭，切换到 **终端 B**。
 
 ### 第二步（终端 B）：从外部观察进程与文件描述符
 
-在**终端 B** 登录同一台靶机：
+在 **终端 B** 登录同一台靶机：
 
 ```bash
 lab-vm ssh
@@ -132,6 +133,7 @@ clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=1, tv_nsec=0}, ...
 ```
 
 对照刚才查到的文件描述符表，每一行都一目了然：
+
 - `write(3, "beat=3 pid=306\n", 15)` —— 往 `fd=3`（`/tmp/heartbeat.log`）写日志；
 - `write(1, "[beat #003] alive ...", 28)` —— 往 `fd=1`（标准输出）打印终端心跳；
 - `clock_nanosleep(..., {tv_sec=1, tv_nsec=0})` —— 休眠 1 秒。
@@ -144,14 +146,14 @@ clock_nanosleep(CLOCK_REALTIME, 0, {tv_sec=1, tv_nsec=0}, ...
 kill -USR1 "$PID"
 ```
 
-立刻看**终端 A**，会出现一条实时响应：
+立刻看 **终端 A**，会出现一条实时响应：
 
 ```text
 [beat #004] alive (pid=306)
 >>> [SIGUSR1 received] total beats so far: 4 <<<
 ```
 
-再回到**终端 B**，发送 `SIGTERM` 让它优雅退出，并检查日志文件：
+再回到 **终端 B**，发送 `SIGTERM` 让它优雅退出，并检查日志文件：
 
 ```bash
 kill -TERM "$PID"
@@ -178,13 +180,13 @@ beat=5 pid=306
 
 ## 4. 📝 本节命令小结
 
-| 命令 | 作用 |
-|---|---|
-| `pgrep -n heartbeat` | 按进程名快速找到最新启动的 PID |
-| `ps -o pid,ppid,stat,comm -p $PID` | 查看指定进程的父进程与运行状态 |
-| `ls -l /proc/$PID/fd` | 查看进程当前打开的所有文件/Socket |
-| `strace -p $PID` | 动态挂载运行中进程，实时查看系统调用（`Ctrl+C` 安全脱离） |
-| `kill -USR1 $PID` / `kill -TERM $PID` | 向进程发送自定义信号或优雅退出信号 |
+| 命令                                      | 作用                                                        |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| `pgrep -n heartbeat`                    | 按进程名快速找到最新启动的 PID                              |
+| `ps -o pid,ppid,stat,comm -p $PID`      | 查看指定进程的父进程与运行状态                              |
+| `ls -l /proc/$PID/fd`                   | 查看进程当前打开的所有文件/Socket                           |
+| `strace -p $PID`                        | 动态挂载运行中进程，实时查看系统调用（`Ctrl+C` 安全脱离） |
+| `kill -USR1 $PID` / `kill -TERM $PID` | 向进程发送自定义信号或优雅退出信号                          |
 
 ---
 
@@ -198,10 +200,10 @@ beat=5 pid=306
 
 ## 6. 🚧 常见错误
 
-| 现象 | 原因 | 解决方法 |
-|---|---|---|
-| `pgrep heartbeat` 返回空 | 终端 A 的程序还没跑起来，或终端 B 忘了执行 `lab-vm ssh`（留在了 Host 容器） | 检查终端 B 提示符确认已登录靶机 |
-| `strace: Operation not permitted` | 在未加 `SYS_PTRACE` 权限的旧容器里直接运行 | 确认已通过 `lab-vm ssh` 进入 QEMU 靶机执行 |
+| 现象                                | 原因                                                                          | 解决方法                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------- |
+| `pgrep heartbeat` 返回空          | 终端 A 的程序还没跑起来，或终端 B 忘了执行 `lab-vm ssh`（留在了 Host 容器） | 检查终端 B 提示符确认已登录靶机              |
+| `strace: Operation not permitted` | 在未加 `SYS_PTRACE` 权限的旧容器里直接运行                                  | 确认已通过 `lab-vm ssh` 进入 QEMU 靶机执行 |
 
 ---
 

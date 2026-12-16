@@ -13,11 +13,12 @@
 ## 1. 先看故障现场
 
 [sensor_stats.c](sensor_stats.c) 是一个简单的传感器读数统计程序：
+
 - 输入数组：`{80, -1, 100, 0, -1, 60}`；
 - 业务规则：负数（如 `-1`）代表传感器采样失败，应当跳过；`>= 0`（包括 `0` 度）都是合法读数；
 - 合法值应为 `{80, 100, 0, 60}`，平均值应为 `(80 + 100 + 0 + 60) / 4 = 60`。
 
-在**开发容器（Host）**编译它，然后在**靶机（Target）**直接运行：
+在 **开发容器（Host）编译它，然后在靶机（Target）** 直接运行：
 
 ```bash
 # 在开发容器（Host）中编译
@@ -37,7 +38,7 @@ Calculated avg : 40
 RESULT: MISMATCH!
 ```
 
-期望平均值是 `60`，程序却算出了 `40`。接下来我们不用加 `printf`，而是通过**远程 GDB** 定位问题。
+期望平均值是 `60`，程序却算出了 `40`。接下来我们不用加 `printf`，而是通过 **远程 GDB** 定位问题。
 
 ---
 
@@ -62,7 +63,7 @@ RESULT: MISMATCH!
 
 ## 3. 分步远程调试
 
-需要打开**两个开发容器终端**：**终端 A** 用来登录靶机启动 `gdbserver`，**终端 B** 留在开发容器里跑 `gdb`。
+需要打开 **两个开发容器终端**：**终端 A** 用来登录靶机启动 `gdbserver`，**终端 B** 留在开发容器里跑 `gdb`。
 
 ### 第一步（终端 A）：在靶机用 `gdbserver` 启动程序
 
@@ -79,11 +80,11 @@ Process /mnt/lab/labs/00-qemu-lab/04-remote-gdb/sensor_stats created; pid = 355
 Listening on port 1234
 ```
 
-此时靶机上的 `sensor_stats` 已经创建好并**暂停在入口处**，等待宿主机 GDB 接入。
+此时靶机上的 `sensor_stats` 已经创建好并 **暂停在入口处**，等待宿主机 GDB 接入。
 
 ### 第二步（终端 B）：在开发容器启动 GDB 并远程连接
 
-在**终端 B（留在 Host 容器，不要 `lab-vm ssh`）**执行：
+在 **终端 B（留在 Host 容器，不要 `lab-vm ssh`**）执行：
 
 ```bash
 cd labs/00-qemu-lab/04-remote-gdb
@@ -115,20 +116,20 @@ Reading /lib64/ld-linux-x86-64.so.2 from remote target...
 (gdb) continue
 ```
 
-程序停在 `calc_average` 函数入口（第 20 行）：
+程序停在 `calc_average` 函数入口（第 30 行）：
 
 ```text
-Breakpoint 1, calc_average (raw=0x7fffffffeb10, raw_n=6) at sensor_stats.c:20
-20	static int calc_average(const int *raw, int raw_n) {
+Breakpoint 1, calc_average (raw=0x7fffffffeb10, raw_n=6) at sensor_stats.c:30
+30	static int calc_average(const int *raw, int raw_n) {
 ```
 
 连续执行两次 `next`（简写 `n`），越过 `filter_valid()` 调用：
 
 ```gdb
 (gdb) next
-22	    int valid_n = filter_valid(raw, raw_n, valid);
+32	    int valid_n = filter_valid(raw, raw_n, valid);
 (gdb) next
-24	    int sum = 0;
+34	    int sum = 0;
 ```
 
 现在打印过滤后的结果 `valid_n`、数组 `valid` 的前 4 个元素，以及原始长度 `raw_n`：
@@ -143,21 +144,22 @@ $3 = 6
 ```
 
 **第一个 Bug 已经暴露了**：
+
 - 输入里有 4 个合法值 `{80, 100, 0, 60}`，但 `valid_n` 只有 **`3`**；
 - `valid[0]@4` 显示有效数组里只有 `{80, 100, 60}`，合法读数 `0` 被吞掉了（第 4 个元素 `32767` 是栈上未初始化的随机值）。
 
-先别急着退出，在 `return` 语句（第 29 行）再设一个断点，看看除法是怎么算的：
+先别急着退出，在 `return` 语句（第 39 行）再设一个断点，看看除法是怎么算的：
 
 ```gdb
-(gdb) break 29
+(gdb) break 39
 (gdb) continue
 ```
 
-停在第 29 行后查看 `sum`：
+停在第 39 行后查看 `sum`：
 
 ```text
-Breakpoint 2, calc_average (raw=0x7fffffffeb10, raw_n=6) at sensor_stats.c:29
-29	    return sum / raw_n;
+Breakpoint 2, calc_average (raw=0x7fffffffeb10, raw_n=6) at sensor_stats.c:39
+39	    return sum / raw_n;
 ```
 
 ```gdb
@@ -166,8 +168,9 @@ $4 = 240
 ```
 
 **第二个 Bug 也抓住了**：
+
 - `sum` 是 `240`；
-- 第 29 行写成了 `sum / raw_n`（`240 / 6 = 40`），而不是 `sum / valid_n`！
+- 第 39 行写成了 `sum / raw_n`（`240 / 6 = 40`），而不是 `sum / valid_n`！
 
 让程序跑完并退出 GDB：
 
@@ -176,17 +179,18 @@ $4 = 240
 (gdb) quit
 ```
 
-此时**终端 A** 的 `gdbserver` 也会随着程序退出而自动结束。
+此时 **终端 A** 的 `gdbserver` 也会随着程序退出而自动结束。
 
 ---
 
 ## 4. 在宿主机修复、重编并在靶机验证
 
 用 `nl -ba sensor_stats.c` 或在 VS Code 中打开 `sensor_stats.c`，可以看到两处问题：
+
 1. `filter_valid()` 中的 `if (raw[i] > 0)` 漏掉了 `0`，应改为 **`if (raw[i] >= 0)`**；
 2. `calc_average()` 中的 `return sum / raw_n;` 除数不对，应改为 **`return valid_n > 0 ? sum / valid_n : 0;`**。
 
-在**开发容器（Host）**修改 `sensor_stats.c` 后，重新编译并直接在靶机运行：
+在 **开发容器（Host）** 修改 `sensor_stats.c` 后，重新编译并直接在靶机运行：
 
 ```bash
 make
@@ -208,15 +212,15 @@ RESULT: PASS!
 
 ## 5. 📝 本节命令小结
 
-| 命令 | 执行位置 | 作用 |
-|---|---|---|
-| `gdbserver :1234 ./程序` | QEMU 靶机 | 在靶机监听 `1234` 端口并拉起待调试程序 |
-| `gdb ./程序` | Host 容器 | 用本地带调试符号的二进制启动 GDB |
-| `target remote 127.0.0.1:1234` | Host GDB | 连接到靶机 `gdbserver` |
-| `break 函数名 / 行号` | Host GDB | 设置断点 |
-| `continue` (`c`) | Host GDB | 远程调试启动/继续执行（替代本地的 `run`） |
-| `next` (`n`) | Host GDB | 单步跳过当前行 |
-| `print valid[0]@4` | Host GDB | 打印数组从索引 0 开始的连续 4 个元素 |
+| 命令                             | 执行位置  | 作用                                        |
+| -------------------------------- | --------- | ------------------------------------------- |
+| `gdbserver :1234 ./程序`       | QEMU 靶机 | 在靶机监听 `1234` 端口并拉起待调试程序    |
+| `gdb ./程序`                   | Host 容器 | 用本地带调试符号的二进制启动 GDB            |
+| `target remote 127.0.0.1:1234` | Host GDB  | 连接到靶机 `gdbserver`                    |
+| `break 函数名 / 行号`          | Host GDB  | 设置断点                                    |
+| `continue` (`c`)             | Host GDB  | 远程调试启动/继续执行（替代本地的 `run`） |
+| `next` (`n`)                 | Host GDB  | 单步跳过当前行                              |
+| `print valid[0]@4`             | Host GDB  | 打印数组从索引 0 开始的连续 4 个元素        |
 
 ---
 
@@ -230,11 +234,11 @@ RESULT: PASS!
 
 ## 7. 🚧 常见错误
 
-| 现象 | 原因 | 解决方法 |
-|---|---|---|
-| `127.0.0.1:1234: Connection refused` 或 `Connection timed out` | 靶机里还没启动 `gdbserver :1234 ...` | 先在终端 A（靶机内）运行 `gdbserver :1234 ./sensor_stats` |
-| 在 `(gdb)` 里输入 `run` 报错 `The "remote" target does not support "run"` | 远程模式下进程已由 `gdbserver` 创建 | 改用 `continue`（`c`）运行到断点 |
-| 断点行号对不上源码 | 改完源码后忘了重新 `make` | 在 Host 容器重新执行 `make` 后再启动 `gdbserver` |
+| 现象                                                                            | 原因                                   | 解决方法                                                    |
+| ------------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------- |
+| `127.0.0.1:1234: Connection refused` 或 `Connection timed out`              | 靶机里还没启动 `gdbserver :1234 ...` | 先在终端 A（靶机内）运行 `gdbserver :1234 ./sensor_stats` |
+| 在 `(gdb)` 里输入 `run` 报错 `The "remote" target does not support "run"` | 远程模式下进程已由 `gdbserver` 创建  | 改用 `continue`（`c`）运行到断点                        |
+| 断点行号对不上源码                                                              | 改完源码后忘了重新 `make`            | 在 Host 容器重新执行 `make` 后再启动 `gdbserver`        |
 
 ---
 
