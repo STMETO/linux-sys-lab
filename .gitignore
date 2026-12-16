@@ -47,3 +47,7 @@ valgrind-*.log
 *.tmp
 *.bak
 *.orig
+
+# clangd & bear
+compile_commands.json
+.cache/

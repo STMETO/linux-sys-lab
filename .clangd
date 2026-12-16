@@ -1,0 +1,10 @@
+CompileFlags:
+  Add:
+    - -Wall
+    - -Wextra
+
+Index:
+  Background: Build
+
+Diagnostics:
+  UnusedIncludes: None

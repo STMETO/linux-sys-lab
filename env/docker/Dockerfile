@@ -191,7 +191,7 @@ RUN printf '%s\n' \
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-       build-essential gcc g++ clang gdb gdb-multiarch \
+       build-essential gcc g++ clang clangd bear gdb gdb-multiarch \
        cmake ninja-build make pkg-config git \
        valgrind strace ltrace binutils file elfutils patchelf \
        protobuf-compiler libprotobuf-dev \
