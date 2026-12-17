@@ -1,0 +1,10 @@
+*
+!README.md
+!Makefile
+!include/
+!include/*.h
+!src/
+!src/*.c
+!src/util/
+!src/util/*.c
+!.gitignore

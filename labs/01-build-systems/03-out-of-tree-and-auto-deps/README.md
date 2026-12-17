@@ -800,9 +800,9 @@ make clean
 | **新增 `.c` 源文件时免改 Makefile** | ❌ **尚未支持**（目前仍需手动把文件名加进 `SRCS`） |
 | **`src/` 下包含多级子目录（如 `src/net/socket.c`）时自动建目录** | ❌ **尚未支持**（目前只建了顶层 `build/`，没有建 `build/net/`） |
 | **Debug / Release / ASan 多构建模式并存与参数隔离** | ❌ **尚未支持**（修改 `CFLAGS` 不会自动重编，切换模式会互相覆盖同一 `build/`） |
-| **将通用代码打包为静态库 `.a` 及规范支持 `CROSS_COMPILE=` 交叉编译** | ❌ **尚未支持** |
+| **规范的预处理/编译/链接变量分层与 `CROSS_COMPILE=` 交叉编译** | ❌ **尚未支持** |
 
-看清最后这四项短板，下一节（实验 04）我们就引入 `wildcard` / `filter-out` 自动扫描、`$(@D)` 自动提取多级目标父目录、`CPPFLAGS`/`CFLAGS`/`LDFLAGS` 规范分层、多模式隔离目录 `build/<arch>-<mode>/`、静态库打包 `ar rcs` 以及嵌入式标准的 `CROSS_COMPILE=` 交叉编译支持。
+看清最后这四项短板，下一节（实验 04）我们就引入 `wildcard` / `filter-out` 自动扫描、`$(@D)` 自动提取多级目标父目录、`CPPFLAGS`/`CFLAGS`/`LDFLAGS`/`LDLIBS` 四层变量拆分、多模式隔离目录 `build/<arch>-<mode>/` 以及嵌入式标准的 `CROSS_COMPILE=` 交叉编译接口。
 
 ---
 
@@ -841,4 +841,4 @@ make clean
 
 ## 下一步
 
-继续进入实验 04（内置函数、多模式隔离与交叉编译），把这份单配置 Makefile 升级为支持多目录源码扫描、Debug/Release/ASan 并存、静态库归档与 ARM64 交叉编译的完整工程模板。
+继续进入 [实验 04：内置函数、多模式隔离与交叉编译](../04-engineering-and-cross-build/)，把这份单配置 Makefile 升级为支持多级目录扫描、Debug/Release/ASan 并存与 ARM64 交叉编译的单工程模板。
