@@ -1,0 +1,34 @@
+# 过渡对比版：仅实现了 src/ 与 build_broken/ 目录分离，尚未开启自动头文件依赖
+CC      := gcc
+CFLAGS  := -g -O0 -Wall -Wextra -Iinclude
+
+BUILD   := build_broken
+TARGET  := $(BUILD)/app
+SRCS    := src/main.c src/writer.c src/reader.c src/logger.c
+OBJS    := $(patsubst src/%.c,$(BUILD)/%.o,$(SRCS))
+
+ifeq ($(V),1)
+  Q :=
+else
+  Q := @
+endif
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS) | $(BUILD)
+	@echo "LD  $@"
+	$(Q)$(CC) $(CFLAGS) -o $@ $(OBJS)
+
+# 只知道 .o 依赖对应的 .c，不知道 .c 内部包含了哪些头文件
+$(BUILD)/%.o: src/%.c | $(BUILD)
+	@echo "CC  $@"
+	$(Q)$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD):
+	$(Q)mkdir -p $@
+
+clean:
+	@echo "RM  $(BUILD)"
+	$(Q)rm -rf $(BUILD)
+
+.PHONY: all clean

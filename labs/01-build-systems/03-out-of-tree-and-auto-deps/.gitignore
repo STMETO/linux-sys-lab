@@ -1,0 +1,9 @@
+*
+!README.md
+!Makefile
+!Makefile.broken
+!include/
+!include/*.h
+!src/
+!src/*.c
+!.gitignore
