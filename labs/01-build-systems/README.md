@@ -4,23 +4,24 @@
 
 本模块面向 C/C++ 与 Linux 开发者，所有实验均在 **开发容器（Host）** 中运行。
 
-整个模块分为上下两篇，按知识点依赖顺序逐层递进：
-- **上篇：Makefile 从原理到工程实战（实验 01 ~ 05）** —— 从手工 `gcc` 编译链接拆解起步，讲透 `make` 的时间戳增量机制与两阶段执行模型，逐步演化出变量与模式规则、源码与 `build/` 目录分离、`-MMD -MP` 自动头文件依赖、多模式隔离与 `CROSS_COMPILE` 交叉编译，最后深入多目录非递归组织与静态库链接顺序排障。
-- **下篇：现代 CMake 工程实战（实验 06 ~ 09）** —— 从 Target 属性传播与多目录工程出发，深入 `configure_file`、生成器表达式、`find_package` 与库安装导出，直至 ARM64 Toolchain 文件与 `CMakePresets.json`。
+整个模块分为上下两篇，共 10 个递进实验，每篇 5 节：
+- **上篇：Makefile 从原理到工程实战（实验 01 ~ 05）** —— 从手工 `gcc` 编译链接拆解起步，讲透 `make` 的时间戳增量机制与两阶段执行模型，逐步演化出变量与模式规则、源码与 `build/` 目录分离、`-MMD -MP` 自动头文件依赖、多模式隔离与 `CROSS_COMPILE` 交叉编译，最后深入静态库、多目录非递归组织、Kbuild 对照与链接顺序排障。
+- **下篇：现代 CMake 工程实战（实验 06 ~ 10）** —— 从元构建模型与 `CMakeCache.txt` 起步，重做三模块工程讲透 Target 与 `PUBLIC`/`PRIVATE`/`INTERFACE` 依赖传播，逐步深入 `configure_file`、生成器表达式、`CTest`、`find_package` 与库安装导出，直至 ARM64 Toolchain 文件与 `CMakePresets.json`。
 
 ```mermaid
 flowchart LR
     subgraph MK["上篇: Makefile (01 ~ 05)"]
-        M1["01 手工编译与 Make 工作原理"] --> M2["02 变量、自动变量与模式规则"]
+        M1["01 手工编译与 Make 原理"] --> M2["02 变量、自动变量与模式规则"]
         M2 --> M3["03 目录分离、并行与自动依赖"]
         M3 --> M4["04 内置函数、多模式与交叉编译"]
-        M4 --> M5["05 多模块架构与链接顺序排障"]
+        M4 --> M5["05 静态库、多模块与链接顺序"]
     end
 
-    subgraph CM["下篇: 现代 CMake (06 ~ 09)"]
-        C6["06 Target 模型与多目录工程"] --> C7["07 配置生成、生成器表达式与测试"]
-        C7 --> C8["08 外部依赖与库安装导出"]
-        C8 --> C9["09 交叉编译 Toolchain 与 Presets"]
+    subgraph CM["下篇: 现代 CMake (06 ~ 10)"]
+        C6["06 元构建模型与首个工程"] --> C7["07 Target 与可见性传播"]
+        C7 --> C8["08 配置生成、生成器表达式与 CTest"]
+        C8 --> C9["09 外部依赖与库安装导出"]
+        C9 --> C10["10 ARM64 Toolchain 与 Presets"]
     end
 
     M5 --> C6
@@ -34,11 +35,12 @@ flowchart LR
     style C7 fill:#f3e8ff,stroke:#9333ea,color:#581c87
     style C8 fill:#f3e8ff,stroke:#9333ea,color:#581c87
     style C9 fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    style C10 fill:#dcfce7,stroke:#16a34a,color:#14532d
 ```
 
 ## 实验列表
 
-### 上篇：Makefile 从原理到工程实战
+### 上篇：Makefile 从原理到工程实战（已完结）
 
 | 实验 | 主题 | 本节核心掌握内容 | 状态 |
 |---|---|---|---|
@@ -52,9 +54,10 @@ flowchart LR
 
 | 实验 | 主题 | 本节核心掌握内容 | 状态 |
 |---|---|---|---|
-| `06-cmake-modern-targets` | Target 模型与多目录工程 | 源码外构建、`add_library`/`add_executable`、`PUBLIC`/`PRIVATE`/`INTERFACE`、`add_subdirectory`、`Ninja` | 🚧 待编写 |
-| `07-cmake-config-genex` | 配置生成、生成器表达式与测试 | `option()`、`configure_file()`、`$<CONFIG:...>`、`$<BUILD_INTERFACE:...>`、`CTest` | 🚧 待编写 |
-| `08-cmake-deps-and-install` | 外部依赖接入与库安装导出 | `find_package`、`PkgConfig`、`install(TARGETS ... EXPORT ...)` 生成 `*Config.cmake` | 🚧 待编写 |
-| `09-cmake-toolchain-presets` | 交叉编译 Toolchain 与 Presets | ARM64 Toolchain 文件、`CMakePresets.json` 多配置管理 | 🚧 待编写 |
+| [06-cmake-mental-model](06-cmake-mental-model/) | 元构建模型与第一个 CMake 工程 | Configure/Generate/Build 模型、`-S/-B` 源码外构建、`CMakeCache.txt`、`-G Ninja`、`compile_commands.json` | ✅ 已完成 |
+| `07-cmake-targets-and-visibility` | Target 思维、多目录工程与可见性传播 | `add_subdirectory`、`add_library`、`ALIAS` 别名、`PUBLIC`/`PRIVATE`/`INTERFACE` 传播与故障复现 | 🚧 待编写 |
+| `08-cmake-config-genex-ctest` | 配置生成、生成器表达式与 `CTest` | `CMAKE_BUILD_TYPE`、`option()`、`configure_file()`、`$<...>` 生成器表达式、`ctest` | 🚧 待编写 |
+| `09-cmake-deps-and-install` | 外部依赖接入与库安装导出 | `find_package`（Module/Config 模式）、`PkgConfig`、`$<BUILD_INTERFACE>`/`$<INSTALL_INTERFACE>`、`install(EXPORT)` | 🚧 待编写 |
+| `10-cmake-toolchain-and-presets` | ARM64 交叉编译 Toolchain 与 Presets | `arm64-toolchain.cmake`、`CMAKE_FIND_ROOT_PATH_MODE_*`、`CMakePresets.json` 多配置管理 | 🚧 待编写 |
 
-建议从 [实验 01：从手工 gcc 到第一份 Makefile](01-make-mental-model/) 按顺序开始。
+建议从 [实验 01：从手工 gcc 到第一份 Makefile](01-make-mental-model/) 按顺序开始，或直接从 [实验 06](06-cmake-mental-model/) 切入 CMake 部分。
