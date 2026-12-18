@@ -55,7 +55,7 @@ flowchart LR
 | 实验 | 主题 | 本节核心掌握内容 | 状态 |
 |---|---|---|---|
 | [06-cmake-mental-model](06-cmake-mental-model/) | 元构建模型与第一个 CMake 工程 | Configure/Generate/Build 模型、`-S/-B` 源码外构建、`CMakeCache.txt`、`-G Ninja`、`compile_commands.json` | ✅ 已完成 |
-| `07-cmake-targets-and-visibility` | Target 思维、多目录工程与可见性传播 | `add_subdirectory`、`add_library`、`ALIAS` 别名、`PUBLIC`/`PRIVATE`/`INTERFACE` 传播与故障复现 | 🚧 待编写 |
+| [07-cmake-targets-and-visibility](07-cmake-targets-and-visibility/) | Target 思维、多目录工程与可见性传播 | `add_subdirectory`、`add_library`、`ALIAS` 别名、`PUBLIC`/`PRIVATE`/`INTERFACE` 传播与故障复现 | ✅ 已完成 |
 | `08-cmake-config-genex-ctest` | 配置生成、生成器表达式与 `CTest` | `CMAKE_BUILD_TYPE`、`option()`、`configure_file()`、`$<...>` 生成器表达式、`ctest` | 🚧 待编写 |
 | `09-cmake-deps-and-install` | 外部依赖接入与库安装导出 | `find_package`（Module/Config 模式）、`PkgConfig`、`$<BUILD_INTERFACE>`/`$<INSTALL_INTERFACE>`、`install(EXPORT)` | 🚧 待编写 |
 | `10-cmake-toolchain-and-presets` | ARM64 交叉编译 Toolchain 与 Presets | `arm64-toolchain.cmake`、`CMAKE_FIND_ROOT_PATH_MODE_*`、`CMakePresets.json` 多配置管理 | 🚧 待编写 |
