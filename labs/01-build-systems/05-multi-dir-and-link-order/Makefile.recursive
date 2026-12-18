@@ -1,0 +1,28 @@
+# 传统递归 Make（Recursive Make）：
+#   顶层通过 $(MAKE) -C 逐个进入子目录，启动独立的子 make 进程执行各子目录 Makefile。
+
+CC     := gcc
+AR     := ar
+CFLAGS := -g -O0 -Wall -Wextra
+
+# export 将顶层变量导出到环境变量中，使子 make 进程能够继承统一的工具链与编译选项
+export CC AR CFLAGS
+
+.PHONY: all clean core codec app
+
+all: app
+
+core:
+	$(MAKE) -C libs/core
+
+# 必须显式写出模块间依赖顺序，否则 make -j4 并行时会提前进入 app 导致找不到 .a 库
+codec: core
+	$(MAKE) -C libs/codec
+
+app: codec
+	$(MAKE) -C app
+
+clean:
+	$(MAKE) -C app clean
+	$(MAKE) -C libs/codec clean
+	$(MAKE) -C libs/core clean

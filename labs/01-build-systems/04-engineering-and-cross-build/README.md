@@ -196,10 +196,10 @@ flowchart TD
 
 为了不手工为每一个子目录单独写 `mkdir` 规则，Make 提供了自动变量的 **目录提取变体 `$(@D)`** 和 **文件名提取变体 `$(@F)`**：
 
-| 自动变量  | 含义                                                                           | 当 `$@ = build/host-debug/main.o` | 当 `$@ = build/host-debug/util/checksum.o` |                                      |
+| 自动变量 | 含义 | 当 `$@ = build/host-debug/main.o` | 当 `$@ = build/host-debug/util/checksum.o` |
 | --------- | ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- | ------------------------------------ |
 | `$@`    | 完整目标路径                                                                   | `build/host-debug/main.o`                                                        | `build/host-debug/util/checksum.o` |
-| `$(@D)` | | 目标的 **目录部分**（Directory，等价于 `$(dir $@)` 去掉末尾 `/`）  | `build/host-debug`                                                               | `build/host-debug/util`            |
+| `$(@D)` | 目标的 **目录部分**（Directory，等价于 `$(dir $@)` 去掉末尾 `/`） | `build/host-debug` | `build/host-debug/util` |
 | `$(@F)` | 目标的 **纯文件名部分**（File）                                          | `main.o`                                                                         | `checksum.o`                       |
 
 因此，把模式规则写成：
@@ -551,7 +551,7 @@ make clean
 
 | 报错信息                                             | 原因                                                                                                                         | 解决方法                                                         |
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `undefined reference to 'sqrt'`                    | 未链接 `-lm`，或把 `-lm` 放到了 `$(OBJS)` 之前 | 将 `-lm` 放在 `LDLIBS` 中，并确保链接命令为 `$(OBJS) $(LDLIBS)` |                                                                  |
+| `undefined reference to 'sqrt'` | 未链接 `-lm`，或把 `-lm` 放到了 `$(OBJS)` 之前 | 将 `-lm` 放在 `LDLIBS` 中，并确保链接命令为 `$(OBJS) $(LDLIBS)` |
 | `undefined reference to '__asan_init'`             | `BUILD=asan` 仅给 `CFLAGS` 加了 `-fsanitize=address`，漏了 `LDFLAGS`                                                 | 确保 `LDFLAGS` 同样包含 `-fsanitize=address,undefined`       |
 | `aarch64-linux-gnu-gcc: No such file or directory` | `CROSS_COMPILE` 末尾漏了连字符 `-`（如写成了 `aarch64-linux-gnu`），或未安装对应工具链                                 | 检查前缀末尾带 `-`，即 `CROSS_COMPILE=aarch64-linux-gnu-`    |
 | `#error "experimental.c should be excluded..."`    | `filter-out` 路径拼写与 `RAW_SRCS` 中实际路径不完全一致                                                                  | 核对 `filter-out` 中的路径格式与 `wildcard` 展开结果完全一致 |

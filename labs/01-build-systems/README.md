@@ -46,7 +46,7 @@ flowchart LR
 | [02-vars-and-pattern-rules](02-vars-and-pattern-rules/) | 变量、自动变量、模式规则与输出控制 | 四种赋值符展开时机、`CC` 与 `CFLAGS` 参数详解、`$@`/`$<`/`$^`/`$*`、`%.o: %.c` 词干匹配、`@` 与 `V=1` | ✅ 已完成 |
 | [03-out-of-tree-and-auto-deps](03-out-of-tree-and-auto-deps/) | 构建目录分离、并行安全与自动头文件依赖 | `patsubst` 与后缀替换、`\|` 仅顺序依赖、`make -j` 并行机制、头文件改动 ABI 错位复现、`-MMD -MP -include` | ✅ 已完成 |
 | [04-engineering-and-cross-build](04-engineering-and-cross-build/) | 内置函数、多级目录、多模式隔离与交叉编译 | `wildcard`/`filter-out`/`$(@D)`/`$(if)`/`$(error)`、四层标准变量、`BUILD=debug\|release\|asan`、`CROSS_COMPILE` | ✅ 已完成 |
-| `05-multi-dir-and-link-order` | 静态库、多模块工程与链接顺序排障 | `ar rcs` 静态库、非递归 `include` vs 递归 `$(MAKE) -C`、Kbuild 对照、单趟扫描排障、`--start-group` | 🚧 待编写 |
+| [05-multi-dir-and-link-order](05-multi-dir-and-link-order/) | 静态库、多模块工程与链接顺序排障 | `ar rcs` 静态库、非递归 `include` vs 递归 `$(MAKE) -C`、Kbuild 对照、单趟扫描排障、`--start-group` | ✅ 已完成 |
 
 ### 下篇：现代 CMake 工程实战
 
