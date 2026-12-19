@@ -1,0 +1,15 @@
+#ifndef SYSLAB_CONFIG_H
+#define SYSLAB_CONFIG_H
+
+/* 本文件由 CMake 的 configure_file() 自动生成到 build/ 目录，请勿手工修改 */
+#define SYSLAB_VERSION       "@PROJECT_VERSION@"
+#define SYSLAB_VERSION_MAJOR @PROJECT_VERSION_MAJOR@
+#define SYSLAB_VERSION_MINOR @PROJECT_VERSION_MINOR@
+#define SYSLAB_VERSION_PATCH @PROJECT_VERSION_PATCH@
+#define SYSLAB_BUILD_TYPE    "@CMAKE_BUILD_TYPE@"
+
+/* 下方两行由 CMake 根据布尔选项自动展开为 1 或 0（配合 #if 使用） */
+#cmakedefine01 SYSLAB_ENABLE_LOG
+#cmakedefine01 SYSLAB_ENABLE_ASAN
+
+#endif /* SYSLAB_CONFIG_H */
