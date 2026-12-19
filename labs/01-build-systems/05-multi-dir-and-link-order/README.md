@@ -125,6 +125,27 @@ checksum.o:
 - `Archive index:` 就是参数 `s` 生成的目录，直接告诉链接器：`core_log` 在 `log.o` 里，`core_checksum` 在 `checksum.o` 里；
 - `T` 表示该 `.o` 在代码段（Text）中 **定义** 了这个全局函数；`U`（Undefined）表示该 `.o` **引用** 了外部符号（如 `printf`），留待最终链接时解决。
 
+### 2.3 顺带了解：用 Makefile 打包动态库（`.so`）怎么写？
+
+静态库 `.a` 用 `ar rcs` 归档，代码会被拷贝进最终可执行程序；如果要编译运行时动态加载的 **动态库 / 共享库（Shared Library，Linux 下命名为 `lib<名称>.so`）**，在 Makefile 里只需要改动两处：
+
+```makefile
+# 1. 编译 .o 时加上 -fPIC（Position-Independent Code，生成位置无关代码）
+build/libs/core/%.o: libs/core/src/%.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -c $< -o $@
+
+# 2. 用 gcc -shared 链接生成 .so（不再使用 ar）
+build/libcore.so: $(CORE_OBJS)
+	$(CC) -shared -o $@ $^
+
+# 3. 链接主程序时指定搜索目录 -L 与库名 -l，并用 -Wl,-rpath 告知运行时去哪找 .so
+#    （注意 Makefile 里 $$ORIGIN 会被转义成一个 $ORIGIN，表示“可执行文件所在目录”）
+build/demo_app: build/app/main.o build/libcore.so
+	$(CC) $< -Lbuild -lcore -Wl,-rpath,'$$ORIGIN' -o $@
+```
+
+> 关于为什么必须 `-fPIC`（GOT / PLT 机制）、运行时动态加载器 `ld.so` 的查找顺序、`RPATH` vs `RUNPATH`、`soname` 版本号软链接以及 `ldd` / `readelf` 分析，将在 **模块 `02-elf-and-linking`（ELF、符号与动态链接）** 中做完整专题实战，本节聚焦构建系统本身。
+
 ---
 
 ## 三、多目录工程的两种 Make 组织方式（非递归 vs 递归）
