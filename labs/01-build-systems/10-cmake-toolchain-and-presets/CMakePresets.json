@@ -1,0 +1,98 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 21,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "Host Debug (x86_64)",
+      "description": "宿主机默认调试构建，开启符号信息与单元测试",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Host Release (x86_64)",
+      "description": "宿主机发布构建，开启 -O3 优化",
+      "inherits": "base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "asan",
+      "displayName": "Host Debug + ASan/UBSan (x86_64)",
+      "description": "继承 debug 预设并开启 AddressSanitizer 与 UBSan",
+      "inherits": "debug",
+      "cacheVariables": {
+        "SYSLAB_ENABLE_ASAN": "ON"
+      }
+    },
+    {
+      "name": "arm64-debug",
+      "displayName": "ARM64 Cross-Compile Debug (aarch64)",
+      "description": "加载 arm64-toolchain.cmake 交叉编译 ARM64 可执行程序，关闭宿主机测试",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/arm64-toolchain.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan"
+    },
+    {
+      "name": "arm64-debug",
+      "configurePreset": "arm64-debug"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "release",
+      "configurePreset": "release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
+}

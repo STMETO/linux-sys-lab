@@ -1,0 +1,13 @@
+*
+!README.md
+!CMakeLists.txt
+!CMakePresets.json
+!cmake/
+!cmake/*.cmake
+!include/
+!include/*.h
+!src/
+!src/*.c
+!tests/
+!tests/*.c
+!.gitignore
