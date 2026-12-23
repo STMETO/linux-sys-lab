@@ -2,7 +2,7 @@
 
 > **运行环境**　开发容器（Host），全部 6 个实验都在容器内完成，无需启动 QEMU。
 >
-> **当前进度**　2 / 6 已完成。先从 [实验 01：ELF 文件解剖 —— 从文件结构到内存加载](01-elf-anatomy/) 开始。
+> **当前进度**　3 / 6 已完成。先从 [实验 01：ELF 文件解剖 —— 从文件结构到内存加载](01-elf-anatomy/) 开始。
 
 ## 从构建产物开始
 
@@ -40,7 +40,7 @@ flowchart TD
 |---|---|---|---|
 | [01-elf-anatomy](01-elf-anatomy/) | 为什么 16 KB 的程序能装下 1 MiB 数组？Linux 如何加载 ELF？ | 建立 ELF 三大表与固件类比认知，用 `file`/`size`/`readelf` 拆解 `.text`/`.rodata`/`.data`/`.bss`、Section vs Segment、伪加载器 `p_filesz`/`p_memsz`、文件偏移 vs 虚拟地址与 PIE | ✅ 已完成 |
 | [02-symbols-and-relocation](02-symbols-and-relocation/) | 函数找不到、重复定义或 C 与 C++ 混编失败，如何定位？ | 拆解 `.symtab` 与 `.rela.text`，对照 `objdump -dr` 链接前后机器码，实战 `static`、强弱符号、`undefined reference`、`multiple definition` 与 `extern "C"` | ✅ 已完成 |
-| `03-shared-lib-and-pic` | 如何用 Makefile 自己生成 `.so`？为什么有时会提示重新编译？ | 对比有无 `-fPIC` 的结果，观察共享库如何在不同位置运行，以及外部函数地址如何在首次调用时确定 | 规划中 |
+| [03-shared-lib-and-pic](03-shared-lib-and-pic/) | 如何用 Makefile 自己生成 `.so`？为什么有时会提示重新编译？ | 亲手编译 `.so`，同屏对比 `static` 直接相对寻址与全局符号 GOT 间接寻址，拆解符号抢占、用户态 `ld.so`、独立双 GOT 与 PLT 延迟绑定，用交互式 GDB 抓拍 `.got.plt` 变身并对比 Full RELRO（`-z relro -z now`） | ✅ 已完成 |
 | `04-loader-rpath-and-soname` | 编译链接成功，部署后却找不到库，应该查哪里？ | 追踪动态加载器的搜索路径，对照 `RPATH` 与 `RUNPATH`，检查库版本名和软链接，用 `patchelf` 修正搜索路径 | 规划中 |
 | `05-dlopen-and-symbol-visibility` | 如何在程序运行后选择插件，只公开需要的接口？ | 用 `dlopen` 打开库、用 `dlsym` 查找函数，处理加载错误，比较隐藏内部符号前后的导出列表 | 规划中 |
 | `06-debuginfo-strip-and-addr2line` | 发布包移除了调试信息，如何从崩溃地址找回源码行？ | 分离并匹配调试信息，核对构建标识，换算地址，用 `addr2line` 和 `objdump` 对照源码与机器指令 | 规划中 |
