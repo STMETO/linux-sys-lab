@@ -2,7 +2,7 @@
 
 > **运行环境**　开发容器（Host），全部 6 个实验都在容器内完成，无需启动 QEMU。
 >
-> **当前进度**　6 / 6 已完成。先从 [实验 01：ELF 文件解剖 —— 从文件结构到内存加载](01-elf-anatomy/) 开始。
+> **当前进度**　6 / 6 已完成。先从 [实验 01：ELF 文件解剖 —— 从文件结构到内存加载](01-elf-anatomy/) 开始；通学完后可查阅 [模块 02 知识总览与核心概念词典（SUMMARY.md）](SUMMARY.md) 集中复盘所有新术语。
 
 ## 从构建产物开始
 
@@ -50,5 +50,7 @@ flowchart TD
 - 能分清编译和链接，可以直接进入 [实验 01](01-elf-anatomy/)。实验目录内提供 C 源码、Makefile 和分步说明。
 - 如果对 `.o` 的来历还不熟悉，先回顾 [手工编译与 Make 原理](../01-build-systems/01-make-mental-model/)。
 - 如果想复习静态库的打包和链接顺序，参考 [多模块工程与链接顺序](../01-build-systems/05-multi-dir-and-link-order/)。共享库的构建背景可回看 [外部依赖接入与库安装导出](../01-build-systems/09-cmake-deps-and-install/)。
+
+- 完成全部 6 个实验后，建议通读 [模块 02 知识总览与核心概念词典](SUMMARY.md)，按顺序系统复盘 `ELF`、`PIE`、`GOT`、`PLT`、`SONAME`、`dlopen`、`Build ID` 等全部核心术语与 10 组易混概念对比。
 
 历史实验保留在 [legacy-v1/elf](../../legacy-v1/elf/) 中，旧版编号与本模块的顺序不同。
