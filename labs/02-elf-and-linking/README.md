@@ -2,7 +2,7 @@
 
 > **运行环境**　开发容器（Host），全部 6 个实验都在容器内完成，无需启动 QEMU。
 >
-> **当前进度**　5 / 6 已完成。先从 [实验 01：ELF 文件解剖 —— 从文件结构到内存加载](01-elf-anatomy/) 开始。
+> **当前进度**　6 / 6 已完成。先从 [实验 01：ELF 文件解剖 —— 从文件结构到内存加载](01-elf-anatomy/) 开始。
 
 ## 从构建产物开始
 
@@ -31,7 +31,7 @@ flowchart TD
     style C fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     style D fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     style E fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
-    style F fill:#f3e8ff,stroke:#9333ea,color:#581c87
+    style F fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
 ```
 
 ## 实验列表
@@ -43,7 +43,7 @@ flowchart TD
 | [03-shared-lib-and-pic](03-shared-lib-and-pic/) | 如何用 Makefile 自己生成 `.so`？为什么有时会提示重新编译？ | 亲手编译 `.so`，同屏对比 `static` 直接相对寻址与全局符号 GOT 间接寻址，拆解符号抢占、用户态 `ld.so`、独立双 GOT 与 PLT 延迟绑定，用交互式 GDB 抓拍 `.got.plt` 变身并对比 Full RELRO（`-z relro -z now`） | ✅ 已完成 |
 | [04-loader-rpath-and-soname](04-loader-rpath-and-soname/) | 编译链接成功，部署后却找不到库，应该查哪里？ | 拆解构建期 `-L` 与运行期 `ld.so` 分工、提前理清 `SONAME` 三层软链接免重编升级与 ABI 大版本共存，实测 5 级搜索顺序、`RPATH` vs `RUNPATH` 优先级与传递性、`$ORIGIN` 迁移、`LD_DEBUG=libs`、`patchelf` 并串联至 GOT / PLT | ✅ 已完成 |
 | [05-dlopen-and-symbol-visibility](05-dlopen-and-symbol-visibility/) | 如何在程序运行后选择插件，只公开需要的接口？ | 实战 `dlopen`/`dlsym`/`dlerror`/`dlclose` 动态切换插件，理清 `static` vs `HIDDEN` vs `DEFAULT` 三层作用域，用 `-fvisibility=hidden` 白名单收紧 `.dynsym` 并实测消除库内 PLT / GOT 开销 | ✅ 已完成 |
-| `06-debuginfo-strip-and-addr2line` | 发布包移除了调试信息，如何从崩溃地址找回源码行？ | 分离并匹配调试信息，核对构建标识，换算地址，用 `addr2line` 和 `objdump` 对照源码与机器指令 | 规划中 |
+| [06-debuginfo-strip-and-addr2line](06-debuginfo-strip-and-addr2line/) | 发布包移除了调试信息，如何从崩溃地址找回源码行？ | 分清 `.dynsym`/`.symtab`/`.debug_*`，实战 `objcopy`/`strip` 调试信息分离、`Build ID` 与 `.gnu_debuglink` 校验、PIE 地址换算、`addr2line`（含调用帧减 1）与 `objdump -dS` / GDB 还原源码行 | ✅ 已完成 |
 
 ## 从哪里开始
 
