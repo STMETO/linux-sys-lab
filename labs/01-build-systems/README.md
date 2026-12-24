@@ -4,6 +4,8 @@
 
 本模块面向 C/C++ 与 Linux 开发者，所有实验均在 **开发容器（Host）** 中运行。
 
+> **概念速查**：完成全部 10 个实验后，可阅读 [模块 01 知识总览与核心概念词典（SUMMARY.md）](SUMMARY.md)，按顺序复盘 Makefile 与现代 CMake 的全部核心术语与 10 组易混概念对比。
+
 整个模块分为上下两篇，共 10 个递进实验，每篇 5 节：
 - **上篇：Makefile 从原理到工程实战（实验 01 ~ 05）** —— 从手工 `gcc` 编译链接拆解起步，讲透 `make` 的时间戳增量机制与两阶段执行模型，逐步演化出变量与模式规则、源码与 `build/` 目录分离、`-MMD -MP` 自动头文件依赖、多模式隔离与 `CROSS_COMPILE` 交叉编译，最后深入静态库、多目录非递归组织、Kbuild 对照与链接顺序排障。
 - **下篇：现代 CMake 工程实战（实验 06 ~ 10）** —— 从元构建模型与 `CMakeCache.txt` 起步，重做三模块工程讲透 Target 与 `PUBLIC`/`PRIVATE`/`INTERFACE` 依赖传播，逐步深入 `configure_file`、生成器表达式、`CTest`、`find_package` 与库安装导出，直至 ARM64 Toolchain 文件与 `CMakePresets.json`。
