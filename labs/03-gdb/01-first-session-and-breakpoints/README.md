@@ -43,10 +43,40 @@ cd /home/debug-learning-lab/labs/03-gdb/01-first-session-and-breakpoints
 make
 ```
 
-本实验拆成了两个 `.c` 文件，方便从第一节课就开始练习跨文件设断点：
+本实验拆成了两个 `.c` 文件，先快速看一遍核心代码与关键行号，后面每条断点命令为什么选这个位置就一目了然：
 
-- [math_ops.c](math_ops.c)：限幅滤波 `filter_sample(raw, max_limit)` 与求平方 `square_val(x)`；
-- [main.c](main.c)：循环处理采样值（默认 4 组，也支持通过命令行参数指定组数）并累加能量。
+**[math_ops.c](math_ops.c)（核心计算函数）**：
+
+```c
+ 4  int filter_sample(int raw, int max_limit)
+ 5  {
+ 6      if (raw < 0) { return 0; }          // 负数归零
+ 9      if (raw > max_limit) { return max_limit; }  // 超过上限就截断
+12      return raw;
+13  }
+16  int square_val(int x)
+17  {
+18      int result = x * x;                 // 后面跨文件设断点：break math_ops.c:18
+19      return result;
+20  }
+```
+
+**[main.c](main.c)（主流程与循环）**：
+
+```c
+ 8      int count = 4;                      // 默认处理 4 组采样（break main 会停在这里）
+ 9      if (argc >= 2) { ... count = arg_val; }  // 支持通过命令行参数修改组数
+16      int total_energy = 0;
+18      for (int i = 1; i <= count; i++) {
+19          int raw = i * 2;                // 依次生成 2, 4, 6, 8...
+20          int filtered = filter_sample(raw, 6); // 上限 6 限幅（后面设断点：break 20）
+21          int sq = square_val(filtered);  // 计算平方
+22          total_energy += sq;             // 累加总能量
+24          printf("step %d: raw=%d, filtered=%d, sq=%d, total=%d\n", ...);
+26      }
+```
+
+整个程序的数据流很直白：`main()` 每次循环生成 `raw = i * 2` → 调用 `filter_sample(raw, 6)` 做上限为 6 的限幅 → 调用 `square_val(filtered)` 求平方 → 累加进 `total_energy`。
 
 先在终端直接跑一遍，记住正常输出：
 
@@ -85,6 +115,7 @@ gdb -q ./sensor_app
 
 ```text
 (gdb) run
+Starting program: .../sensor_app
 ...
 final total_energy (count=4) = 92
 [Inferior 1 (process ...) exited normally]
@@ -97,10 +128,12 @@ final total_energy (count=6) = 164
 (gdb) quit
 ```
 
-顺手记住两个小常识：
+看懂这几行输出：
 
-1. **传参运行**：在 GDB 里直接写 `run 6` 等价于终端里跑 `./sensor_app 6`；之后再单独敲 `run` 会自动沿用上一次的参数。
-2. **`Inferior 1`**：GDB 把被调试的目标进程称为 Inferior，看到 `exited normally` 表示程序正常跑完退出。
+- `Starting program: .../sensor_app`：GDB 真正拉起了被调试进程；
+- `final total_energy (count=4) = 92`：程序自身 `printf` 打印出来的标准输出；
+- `[Inferior 1 (process ...) exited normally]`：GDB 把被调试的目标进程称为 **Inferior**（1 号进程），括号里是它的操作系统 PID，`exited normally` 表示程序以退出码 `0` 正常结束。
+- **传参运行**：`run 6` 等价于终端执行 `./sensor_app 6`；之后再单独敲 `run` 会自动沿用上一次的参数。
 
 ### 2.2 编译时为什么要加 `-g -O0`？
 
@@ -125,6 +158,13 @@ Breakpoint 1 at 0x127d
 (gdb) quit
 ```
 
+先读懂上面那段报错输出：
+
+- `(No debugging symbols found in ./sensor_nodebug)`：启动时 GDB 没找到 `-g` 生成的 DWARF 调试信息；
+- `No symbol table is loaded.`：因此无法解析 `main.c:18` 这种“源码文件 + 行号”的写法；
+- `Make breakpoint pending on future shared library load? (y or [n])`：GDB 问你“当前找不到这个位置，要不要先挂起等以后动态库加载了再试？”，这里直接输 `n` 取消即可；
+- `Breakpoint 1 at 0x127d`：按函数名设断点时，只给出了指令地址 `0x127d`，后面**没有** `file ..., line ...` 源码位置。
+
 联系 [模块 02 实验 06](../../02-elf-and-linking/06-debuginfo-strip-and-addr2line/) 就能立刻明白背后的原因：
 
 - **`-g`** 会写入 DWARF 调试信息（`.debug_line` / `.debug_info`）；缺少它，GDB 无法把 `main.c:18` 对应到机器指令地址，也看不到源码与局部变量名。
@@ -143,7 +183,7 @@ gdb -q ./sensor_app
 
 ### 3.1 四种最常用的设断点写法
 
-在 `(gdb)` 中连续设四个断点：
+结合第 1.1 节看过的代码行号，我们在 4 个关键位置设断点——依次观察 `main` 入口、调用滤波前、滤波函数内部和求平方函数内部：
 
 ```text
 (gdb) break main                  # 方式 1：按函数名（简写 b main）
@@ -158,6 +198,14 @@ Breakpoint 3 at 0x1280: file math_ops.c, line 18.
 (gdb) tbreak filter_sample        # 方式 4：临时断点（命中一次后自动删除）
 Temporary breakpoint 4 at 0x1256: file math_ops.c, line 6.
 ```
+
+读懂这几行反馈（以第 1 条 `Breakpoint 1 at 0x117c: file main.c, line 8.` 为例）：
+
+| 输出片段 | 含义 |
+|---|---|
+| `Breakpoint 1` | GDB 分配给这个断点的编号是 `1`（临时断点前缀会写成 `Temporary breakpoint 4`） |
+| `at 0x117c` | 对应的机器指令地址（此时还没 `run`，显示的是 ELF 里的链接偏移地址） |
+| `file main.c, line 8` | 对应 `main.c` 第 8 行。注意 `main` 定义在第 5 行，GDB 自动跳过了函数开头的建栈指令（序言），把断点落在函数体第一条可执行语句第 8 行 |
 
 敲 `info breakpoints`（简写 `i b`）查看断点列表：
 
@@ -190,6 +238,13 @@ Num     Type           Disp Enb Address            What
 Breakpoint 1, main (argc=1, argv=0x7fffffffec28) at main.c:8
 8	    int count = 4;
 ```
+
+每次程序在断点停住，GDB 都会固定打印这两行，拆开看每一段：
+
+- `Breakpoint 1`：触发了 1 号断点；
+- `main (argc=1, argv=0x7fffffffec28)`：当前停在 `main` 函数中，括号里直接给出了传入参数的值（没带命令行参数所以 `argc=1`，`argv` 是参数指针数组的内存地址）；
+- `at main.c:8`：对应的源码位置；
+- `8    int count = 4;`：行号 + 即将执行的那一行 C 代码。
 
 此时立刻用 `print count` 查看变量 `count`：
 
@@ -229,6 +284,8 @@ Breakpoint 2, main (argc=1, argv=0x7fffffffec28) at main.c:20
 Temporary breakpoint 4, filter_sample (raw=2, max_limit=6) at math_ops.c:6
 6	    if (raw < 0) {
 ```
+
+注意看第 2 次 `continue` 的输出：`Temporary breakpoint 4, filter_sample (raw=2, max_limit=6) at math_ops.c:6`——不用额外敲 `print`，这一行就已经告诉你此刻进入了 `filter_sample()`，且收到实参 `raw=2, max_limit=6`（正好是第 1 轮循环的数据）。
 
 再次查看断点列表：
 
@@ -312,7 +369,14 @@ gdb -q -batch -ex "disassemble /r square_val" ./sensor_app
    0x0000000000001280 <+11>:	8b 45 ec	mov -0x14(%rbp),%eax
 ```
 
-地址 `0x1280` 的第一个字节原本是 **`0x8b`**。在理解断点触发过程之前，先分清两个容易混淆的时机：
+这一行反汇编输出包含四段信息：
+
+- `0x0000000000001280`：指令在 ELF 中的地址（正好与前面 `break math_ops.c:18` 给出的 `0x1280` 一致）；
+- `<+11>`：距离 `square_val` 函数入口偏移了 11 字节；
+- `8b 45 ec`：参数 `/r`（raw）打印出的原始机器码字节（共 3 字节，首字节是 `0x8b`）；
+- `mov -0x14(%rbp),%eax`：对应的汇编指令（从栈帧里读出参数 `x` 放进 `%eax` 寄存器）。
+
+也就是说，地址 `0x1280` 的第一个字节原本是 **`0x8b`**。在理解断点触发过程之前，先分清两个容易混淆的时机：
 
 - **设置断点（敲 `break` 时）**：这时甚至可能还没执行 `run`、目标进程还没创建。GDB 只是在自己的断点表里记下位置、编号、类型和启用状态，**并不会立刻去改内存**。
 - **插入断点（即将恢复运行时）**：在 GDB 默认模式下（可用 `show breakpoint always-inserted` 看到默认为 `off`），直到执行 `run` 或 `continue` 即将恢复目标进程前，GDB 才保存原字节 `0x8b`，并通过 `ptrace()` 把目标进程内存中该地址的 1 字节改成 x86-64 的陷阱指令 **`0xcc`（`int3`）**；等程序停下时再把原字节恢复（也可通过 `set breakpoint always-inserted on` 改为保持插入）。

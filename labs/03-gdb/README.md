@@ -2,7 +2,7 @@
 
 > **运行环境**　`Host 容器 + QEMU 靶机`（实验 01 ~ 04、06 ~ 07 在开发容器完成；实验 05 的 Core Dump 生成与实验 08 的 `gdbserver` 远程调试配合 `lab-vm` 靶机完成）
 >
-> **当前进度**　1 / 8 已完成。先从 [实验 01：第一次 GDB 会话、断点管理与 `int3` 底层原理](01-first-session-and-breakpoints/) 开始。
+> **当前进度**　2 / 8 已完成。先从 [实验 01：第一次 GDB 会话、断点管理与 `int3` 底层原理](01-first-session-and-breakpoints/) 开始。
 
 ## 为什么学 GDB？
 
@@ -55,7 +55,7 @@ flowchart TD
 | 实验 | 环境 | 要解决的问题 | 核心内容 | 状态 |
 |---|---|---|---|---|
 | [01-first-session-and-breakpoints](01-first-session-and-breakpoints/) | `Host` | 怎么让程序停在指定位置，断点底层靠什么生效？ | `-g` 调试信息、`run`/`break`/`continue`/`info b`/`disable`/`delete`，跨文件设断点，以及软件断点 `0xcc`（`int3`）触发暂停的底层机制 | ✅ 已完成 |
-| `02-stepping-and-call-stack` | `Host` | 单步总钻进库函数出不来，多层调用怎么往上追？ | `next`/`step`/`finish`/`until`、TUI 分屏（`layout src`/`split`）、`bt`/`bt full`/`frame`/`up`/`down` 与 `RBP`/`RSP`/`RIP` 栈帧结构 | 规划中 |
+| [02-stepping-and-call-stack](02-stepping-and-call-stack/) | `Host` | 单步总钻进库函数出不来，多层调用怎么往上追？ | `next`/`step`/`finish`/`until`、TUI 分屏（`layout src`/`split`）、`bt`/`bt full`/`frame`/`up`/`down` 与 `RBP`/`RSP`/`RIP` 栈帧结构 | ✅ 已完成 |
 | `03-inspect-data-and-memory` | `Host` | 指针指飞、数组越界、结构体字段错乱怎么看？ | `print` 格式化与数组切片（`*ptr@N`）、`ptype`/`display`/`info locals`、`x/` 查看裸内存、`set var` 与 `call` 现场验证假设 | 规划中 |
 | `04-conditional-breaks-and-watchpoints` | `Host` | 循环几百次才出错、变量不知被谁改坏怎么抓？ | 条件断点（`break ... if`）、`ignore`、`commands` 自动执行脚本，以及硬件/软件观察点（`watch`/`rwatch`/`awatch`）追踪内存写改凶手 | 规划中 |
 | `05-signals-and-core-dump` | `Host + QEMU` | 线上偶发段错误无法复现，怎么靠 Core Dump 破案？ | `info signals`/`handle` 信号控制、`catch` 捕获点，在 QEMU 靶机配置 `ulimit -c` 与 `core_pattern` 生成真实 `core`，联动 `strip`/`.debug` 离线还原现场（含 `gcore` 快照） | 规划中 |
