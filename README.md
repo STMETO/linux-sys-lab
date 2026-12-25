@@ -128,7 +128,7 @@ lab-vm exec "uname -r && ls -lh /sys/kernel/btf/vmlinux && bpftrace --version &&
 | **00** | [**QEMU 靶机与远程工作流**](labs/00-qemu-lab/) | `Host + QEMU` | 双层架构、9P 共享目录、多终端协同、快照重置、`gdbserver` 远程调试与 ARM64 交叉编译初探 | ✅ 已完成（5 个实验） |
 | **01** | [**构建系统（Makefile 与 CMake）**](labs/01-build-systems/) | `Host 容器` | Makefile 自动依赖/目录分离/交叉编译/多模块，以及现代 CMake Target/生成器表达式/安装导出/Presets | ✅ 已完成（10 个实验） |
 | **02** | [**ELF、符号与动态链接**](labs/02-elf-and-linking/) | `Host 容器` | ELF 结构、符号表、静态/动态库、RPATH 与动态加载器、`strip`/`addr2line` 现场还原 | ✅ 已完成（6/6） |
-| **03** | [**GDB 源码级与远程调试**](labs/03-gdb/) | `Host + QEMU` | 断点、栈帧、观察点、多线程与死锁、Core Dump 分析与跨机远程调试 | 🚧 规划中 |
+| **03** | [**GDB 源码级与远程调试**](labs/03-gdb/) | `Host + QEMU` | 断点、栈帧、观察点、多线程与死锁、Core Dump 分析与跨机远程调试 | 🔄 编写中（01 已完成） |
 | **04** | [**内存故障专题（ASan + Valgrind）**](labs/04-memory/) | `Host 容器` | 越界、UAF、野指针、内存泄漏与未初始化读取的定位方法和原理对比 | 🚧 规划中 |
 | **05** | [**用户态边界追踪（strace + ltrace）**](labs/05-syscalls/) | `Host / QEMU` | 系统调用与库调用追踪：定位阻塞、权限失败、路径异常与动态库行为 | 🚧 规划中 |
 | **06** | [**Linux 现场与网络排障**](labs/06-linux-net/) | `QEMU x86_64` | `/proc`、进程与文件描述符排查、`ss`、`tcpdump` 与 `tc netem` 丢包延迟模拟 | 🚧 规划中 |
