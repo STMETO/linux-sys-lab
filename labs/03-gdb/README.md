@@ -2,7 +2,7 @@
 
 > **运行环境**　`Host 容器 + QEMU 靶机`（实验 01 ~ 04、06 ~ 07 在开发容器完成；实验 05 的 Core Dump 生成与实验 08 的 `gdbserver` 远程调试配合 `lab-vm` 靶机完成）
 >
-> **当前进度**　7 / 8 已完成。先从 [实验 01：第一次 GDB 会话、断点管理与 `int3` 底层原理](01-first-session-and-breakpoints/) 开始。
+> **当前进度**　8 / 8 已全部完成。先从 [实验 01：第一次 GDB 会话、断点管理与 `int3` 底层原理](01-first-session-and-breakpoints/) 开始。
 
 ## 为什么学 GDB？
 
@@ -61,7 +61,7 @@ flowchart TD
 | [05-signals-and-core-dump](05-signals-and-core-dump/) | `Host + QEMU` | 线上偶发段错误无法复现，怎么靠 Core Dump 破案？ | `info signals`/`handle` 信号控制、`catch` 捕获点，在 QEMU 靶机配置 `ulimit -c` 与 `core_pattern` 生成真实 `core`，联动 `strip`/`.debug` 离线还原现场（含 `gcore` 快照） | ✅ 已完成 |
 | [06-threads-and-deadlock](06-threads-and-deadlock/) | `Host` | 多线程程序卡死不动，怎么查出谁锁死了谁？ | `info threads`/`thread`/`thread apply all bt`、`scheduler-locking` 防切线程、定位 AB-BA 互斥锁死锁（查看 `__data.__owner`）与 `gdb -p` 附着运行中进程 | ✅ 已完成 |
 | [07-asm-optimization-and-gdbinit](07-asm-optimization-and-gdbinit/) | `Host` | `-O2` 优化下变量显示 `<optimized out>` 怎么办？ | `disassemble /s`、`stepi`/`nexti`、`layout regs` 查寄存器传参、对比 `-O0` 与 `-O2` 行为差异，编写 `.gdbinit` 与自定义 `define` 宏提升效率 | ✅ 已完成 |
-| `08-remote-gdbserver-and-arm64` | `Host + QEMU` | 目标板只有瘦身程序没装 GDB，怎么源码级调试？ | RSP 双端架构、QEMU 靶机 `gdbserver` 启动与 `--attach` 模式、宿主机加载完整符号/`target remote` 远程调试，以及 ARM64 `gdb-multiarch` 与 `set sysroot` 跨架构配置 | 规划中 |
+| [08-remote-gdbserver-and-arm64](08-remote-gdbserver-and-arm64/) | `Host + QEMU` | 目标板只有瘦身程序没装 GDB，怎么源码级调试？ | RSP 双端架构、QEMU 靶机 `gdbserver` 启动与 `--attach` 模式、宿主机加载完整符号/`target remote` 远程调试，以及 ARM64 `gdb-multiarch` 与 `set sysroot` 跨架构配置 | ✅ 已完成 |
 
 ## 前置衔接
 
