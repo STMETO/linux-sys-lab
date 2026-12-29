@@ -2,7 +2,7 @@
 
 > **运行环境**　`Host 开发容器`（全部实验在容器内使用 `gcc` Sanitizers 与 `Valgrind` 工具集完成）
 >
-> **当前进度**　0 / 7 已完成。先从 `实验 01：ASan 影子内存原理与堆/栈/全局越界排障` 开始。
+> **当前进度**　1 / 7 已完成。先从 [实验 01：为什么越界没崩溃？ASan 影子内存原理与堆/栈/全局越界排障](01-asan-shadow-and-overflow/) 开始。
 
 ## 为什么学完 GDB 还要学内存检测工具？
 
@@ -51,7 +51,7 @@ flowchart TD
 
 | 实验 | 环境 | 要解决的问题 | 核心内容 | 状态 |
 |---|---|---|---|---|
-| `01-asan-shadow-and-overflow` | `Host` | 数组只越界 1 字节程序不崩也不报错，怎么抓第一现场？ | 4 KB 页保护盲区、ASan 红区（Redzone）与 8:1 影子内存（Shadow Memory）原理，逐行拆解三段式报告与影子编码，实战堆/栈/全局缓冲区越界 | 规划中 |
+| [01-asan-shadow-and-overflow](01-asan-shadow-and-overflow/) | `Host` | 数组只越界 1 字节程序不崩也不报错，怎么抓第一现场？ | 4 KB 页保护盲区、ASan 红区（Redzone）与 8:1 影子内存（Shadow Memory）原理，逐行拆解三段式报告与影子编码，实战堆/栈/全局缓冲区越界 | ✅ 已完成 |
 | `02-uaf-scope-and-double-free` | `Host` | 内存释放或出作用域后，为什么野指针平时不崩、上线乱踩数据？ | Quarantine 隔离区延迟复用与毒化机制，精读 UAF 三段调用栈，实战 `heap-use-after-free`、`double-free` / `invalid-free`、`stack-use-after-scope` 与 `stack-use-after-return` | 规划中 |
 | `03-lsan-ubsan-and-init-order` | `Host` | 慢性内存泄漏、有符号溢出/非法移位等未定义行为怎么抓？ | LSan 可达性扫描、直接/间接泄漏与 `suppressions` 抑制文件；UBSan 捕获整数溢出/移位/未对齐访问；附 C++ 全局构造顺序检测与 Makefile/CMake 集成 | 规划中 |
 | `04-valgrind-memcheck-and-uninit` | `Host` | 无源码不能重编，或读了未初始化内存导致分支乱跳怎么办？ | Valgrind VEX 动态二进制插桩、`A bits` / `V bits` 逐位初始化追踪、`--track-origins=yes` 溯源、`memcpy` 内存重叠检测与 Memcheck 四类泄漏定性 | 规划中 |
