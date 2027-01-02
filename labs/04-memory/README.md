@@ -2,7 +2,7 @@
 
 > **运行环境**　`Host 开发容器`（全部实验在容器内使用 `gcc` Sanitizers 与 `Valgrind` 工具集完成）
 >
-> **当前进度**　4 / 7 已完成。先从 [实验 01：为什么越界没崩溃？ASan 影子内存原理与堆/栈/全局越界排障](01-asan-shadow-and-overflow/) 开始。
+> **当前进度**　5 / 7 已完成。先从 [实验 01：为什么越界没崩溃？ASan 影子内存原理与堆/栈/全局越界排障](01-asan-shadow-and-overflow/) 开始。
 
 ## 为什么学完 GDB 还要学内存检测工具？
 
@@ -42,7 +42,7 @@ flowchart TD
     style L2 fill:#dcfce7,stroke:#16a34a,color:#14532d
     style L3 fill:#dcfce7,stroke:#16a34a,color:#14532d
     style L4 fill:#dcfce7,stroke:#16a34a,color:#14532d
-    style L5 fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
+    style L5 fill:#dcfce7,stroke:#16a34a,color:#14532d
     style L6 fill:#dbeafe,stroke:#2563eb,color:#1e3a8a
     style L7 fill:#f3e8ff,stroke:#9333ea,color:#581c87
 ```
@@ -55,7 +55,7 @@ flowchart TD
 | [02-uaf-scope-and-double-free](02-uaf-scope-and-double-free/) | `Host` | 内存释放或出作用域后，为什么野指针平时不崩、上线乱踩数据？ | Quarantine 隔离区延迟复用与毒化机制，精读 UAF 三段调用栈，实战 `heap-use-after-free`、`double-free` / `invalid-free`、`stack-use-after-scope` 与 `stack-use-after-return` | ✅ 已完成 |
 | [03-lsan-ubsan-and-init-order](03-lsan-ubsan-and-init-order/) | `Host` | 慢性内存泄漏、有符号溢出/非法移位等未定义行为怎么抓？ | LSan 可达性扫描、直接/间接泄漏与 `suppressions` 抑制文件；UBSan 捕获整数溢出/移位/未对齐访问；附 C++ 全局构造顺序检测与 Makefile/CMake 集成 | ✅ 已完成 |
 | [04-valgrind-memcheck-and-uninit](04-valgrind-memcheck-and-uninit/) | `Host` | 无源码不能重编，或读了未初始化内存导致分支乱跳怎么办？ | Valgrind VEX 动态二进制插桩、`A bits` / `V bits` 逐位初始化追踪、`--track-origins=yes` 溯源、参数内存重叠检测与 Memcheck 四类泄漏定性 | ✅ 已完成 |
-| `05-massif-and-dhat-profiling` | `Host` | 报告零泄漏却因内存飙高被 OOM 杀掉，或分配利用率极低怎么查？ | `Massif`（含 `--stacks=yes`）堆/栈全周期峰值曲线与 `ms_print` 峰值快照树解读；结合 `DHAT` 剖析冗余分配与高频短命内存块 | 规划中 |
+| [05-massif-and-dhat-profiling](05-massif-and-dhat-profiling/) | `Host` | 报告零泄漏却因内存飙高被 OOM 杀掉，或分配利用率极低怎么查？ | `Massif`（含 `--stacks=yes`）堆/栈全周期峰值曲线与 `ms_print` 峰值快照树解读；结合 `DHAT` 剖析冗余分配与高频短命内存块 | ✅ 已完成 |
 | `06-helgrind-race-and-lock-order` | `Host` | 多线程偶发算错账或潜藏死锁风险，怎么在没卡死前提前报警？ | `Helgrind`（对比 `DRD`）抓获无锁并发读写的数据竞争（Data Race），以及未真正卡死前的加锁顺序反转预警（Lock Order Violation） | 规划中 |
 | `07-gdb-integration-and-selection` | `Host` | 报错瞬间怎么直接停进 GDB 看上下文？不同场景到底选哪个工具？ | ASan + GDB（`abort_on_error=1` / `__asan_report_error`）、Valgrind `vgdb` 联动与运行期 `monitor leak_check`，以及开销/重编译/ARM64 嵌入式选型总表 | 规划中 |
 
